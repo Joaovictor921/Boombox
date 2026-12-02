@@ -1,0 +1,33 @@
+{
+ "name": "boombox:kogtyv/village/africa/persian/house/medium/fundament",
+ "fallback": "boombox:kogtyv/village/africa/persian/house/medium/fundament",
+ "elements": [
+  {
+   "weight": 1,
+   "element": {
+    "location": "boombox:kogtyv/village/africa/persian/house/medium/fundament/v1",
+    "processors": "boombox:kogtyv/new_set_sandstone",
+    "projection": "rigid",
+    "element_type": "minecraft:legacy_single_pool_element"
+   }
+  },
+  {
+   "weight": 1,
+   "element": {
+    "location": "boombox:kogtyv/village/africa/persian/house/medium/fundament/v2",
+    "processors": "boombox:kogtyv/new_set_sandstone",
+    "projection": "rigid",
+    "element_type": "minecraft:legacy_single_pool_element"
+   }
+  },
+  {
+   "weight": 1,
+   "element": {
+    "location": "boombox:kogtyv/village/africa/persian/house/medium/fundament/v3",
+    "processors": "boombox:kogtyv/new_set_sandstone",
+    "projection": "rigid",
+    "element_type": "minecraft:legacy_single_pool_element"
+   }
+  }
+ ]
+}

@@ -1,0 +1,15 @@
+{
+ "name": "boombox:kogtyv/village/africa/sandstone_town/home/edward/fundament",
+ "fallback": "boombox:kogtyv/village/africa/sandstone_town/home/edward/fundament",
+ "elements": [
+  {
+   "weight": 8,
+   "element": {
+    "location": "boombox:kogtyv/village/africa/sandstone_town/home/edward/fundament",
+    "processors": "boombox:kogtyv/set_sandstone",
+    "projection": "rigid",
+    "element_type": "minecraft:legacy_single_pool_element"
+   }
+  }
+ ]
+}

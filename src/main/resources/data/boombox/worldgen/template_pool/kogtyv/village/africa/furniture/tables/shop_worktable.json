@@ -1,0 +1,222 @@
+{
+ "name": "boombox:kogtyv/village/africa/furniture/tables/shop_worktable",
+ "fallback": "boombox:kogtyv/village/africa/furniture/tables/shop_worktable",
+ "elements": [
+  {
+   "weight": 1,
+   "element": {
+    "location": "boombox:kogtyv/village/africa/furniture/tables/shop_worktable_jungle_1",
+    "processors": "boombox:kogtyv/village_common",
+    "projection": "rigid",
+    "element_type": "minecraft:single_pool_element"
+   }
+  },
+  {
+   "weight": 1,
+   "element": {
+    "location": "boombox:kogtyv/village/africa/furniture/tables/shop_worktable_jungle_2",
+    "processors": "boombox:kogtyv/village_common",
+    "projection": "rigid",
+    "element_type": "minecraft:single_pool_element"
+   }
+  },
+  {
+   "weight": 1,
+   "element": {
+    "location": "boombox:kogtyv/village/africa/furniture/tables/shop_worktable_jungle_3",
+    "processors": "boombox:kogtyv/village_common",
+    "projection": "rigid",
+    "element_type": "minecraft:single_pool_element"
+   }
+  },
+  {
+   "weight": 1,
+   "element": {
+    "location": "boombox:kogtyv/village/africa/furniture/tables/shop_worktable_jungle_4",
+    "processors": "boombox:kogtyv/village_common",
+    "projection": "rigid",
+    "element_type": "minecraft:single_pool_element"
+   }
+  },
+  {
+   "weight": 1,
+   "element": {
+    "location": "boombox:kogtyv/village/africa/furniture/tables/shop_worktable_jungle_5",
+    "processors": "boombox:kogtyv/village_common",
+    "projection": "rigid",
+    "element_type": "minecraft:single_pool_element"
+   }
+  },
+  {
+   "weight": 1,
+   "element": {
+    "location": "boombox:kogtyv/village/africa/furniture/tables/shop_worktable_jungle_6",
+    "processors": "boombox:kogtyv/village_common",
+    "projection": "rigid",
+    "element_type": "minecraft:single_pool_element"
+   }
+  },
+  {
+   "weight": 1,
+   "element": {
+    "location": "boombox:kogtyv/village/africa/furniture/tables/shop_worktable_acacia_1",
+    "processors": "boombox:kogtyv/village_common",
+    "projection": "rigid",
+    "element_type": "minecraft:single_pool_element"
+   }
+  },
+  {
+   "weight": 1,
+   "element": {
+    "location": "boombox:kogtyv/village/africa/furniture/tables/shop_worktable_acacia_2",
+    "processors": "boombox:kogtyv/village_common",
+    "projection": "rigid",
+    "element_type": "minecraft:single_pool_element"
+   }
+  },
+  {
+   "weight": 1,
+   "element": {
+    "location": "boombox:kogtyv/village/africa/furniture/tables/shop_worktable_acacia_3",
+    "processors": "boombox:kogtyv/village_common",
+    "projection": "rigid",
+    "element_type": "minecraft:single_pool_element"
+   }
+  },
+  {
+   "weight": 1,
+   "element": {
+    "location": "boombox:kogtyv/village/africa/furniture/tables/shop_worktable_acacia_4",
+    "processors": "boombox:kogtyv/village_common",
+    "projection": "rigid",
+    "element_type": "minecraft:single_pool_element"
+   }
+  },
+  {
+   "weight": 1,
+   "element": {
+    "location": "boombox:kogtyv/village/africa/furniture/tables/shop_worktable_acacia_5",
+    "processors": "boombox:kogtyv/village_common",
+    "projection": "rigid",
+    "element_type": "minecraft:single_pool_element"
+   }
+  },
+  {
+   "weight": 1,
+   "element": {
+    "location": "boombox:kogtyv/village/africa/furniture/tables/shop_worktable_acacia_6",
+    "processors": "boombox:kogtyv/village_common",
+    "projection": "rigid",
+    "element_type": "minecraft:single_pool_element"
+   }
+  },
+  {
+   "weight": 1,
+   "element": {
+    "location": "boombox:kogtyv/village/africa/furniture/tables/shop_worktable_diorite_1",
+    "processors": "boombox:kogtyv/village_common",
+    "projection": "rigid",
+    "element_type": "minecraft:single_pool_element"
+   }
+  },
+  {
+   "weight": 1,
+   "element": {
+    "location": "boombox:kogtyv/village/africa/furniture/tables/shop_worktable_diorite_2",
+    "processors": "boombox:kogtyv/village_common",
+    "projection": "rigid",
+    "element_type": "minecraft:single_pool_element"
+   }
+  },
+  {
+   "weight": 1,
+   "element": {
+    "location": "boombox:kogtyv/village/africa/furniture/tables/shop_worktable_diorite_3",
+    "processors": "boombox:kogtyv/village_common",
+    "projection": "rigid",
+    "element_type": "minecraft:single_pool_element"
+   }
+  },
+  {
+   "weight": 1,
+   "element": {
+    "location": "boombox:kogtyv/village/africa/furniture/tables/shop_worktable_diorite_4",
+    "processors": "boombox:kogtyv/village_common",
+    "projection": "rigid",
+    "element_type": "minecraft:single_pool_element"
+   }
+  },
+  {
+   "weight": 1,
+   "element": {
+    "location": "boombox:kogtyv/village/africa/furniture/tables/shop_worktable_diorite_5",
+    "processors": "boombox:kogtyv/village_common",
+    "projection": "rigid",
+    "element_type": "minecraft:single_pool_element"
+   }
+  },
+  {
+   "weight": 1,
+   "element": {
+    "location": "boombox:kogtyv/village/africa/furniture/tables/shop_worktable_diorite_6",
+    "processors": "boombox:kogtyv/village_common",
+    "projection": "rigid",
+    "element_type": "minecraft:single_pool_element"
+   }
+  },
+  {
+   "weight": 1,
+   "element": {
+    "location": "boombox:kogtyv/village/africa/furniture/tables/shop_worktable_quartz_1",
+    "processors": "boombox:kogtyv/village_common",
+    "projection": "rigid",
+    "element_type": "minecraft:single_pool_element"
+   }
+  },
+  {
+   "weight": 1,
+   "element": {
+    "location": "boombox:kogtyv/village/africa/furniture/tables/shop_worktable_quartz_2",
+    "processors": "boombox:kogtyv/village_common",
+    "projection": "rigid",
+    "element_type": "minecraft:single_pool_element"
+   }
+  },
+  {
+   "weight": 1,
+   "element": {
+    "location": "boombox:kogtyv/village/africa/furniture/tables/shop_worktable_quartz_3",
+    "processors": "boombox:kogtyv/village_common",
+    "projection": "rigid",
+    "element_type": "minecraft:single_pool_element"
+   }
+  },
+  {
+   "weight": 1,
+   "element": {
+    "location": "boombox:kogtyv/village/africa/furniture/tables/shop_worktable_quartz_4",
+    "processors": "boombox:kogtyv/village_common",
+    "projection": "rigid",
+    "element_type": "minecraft:single_pool_element"
+   }
+  },
+  {
+   "weight": 1,
+   "element": {
+    "location": "boombox:kogtyv/village/africa/furniture/tables/shop_worktable_quartz_5",
+    "processors": "boombox:kogtyv/village_common",
+    "projection": "rigid",
+    "element_type": "minecraft:single_pool_element"
+   }
+  },
+  {
+   "weight": 1,
+   "element": {
+    "location": "boombox:kogtyv/village/africa/furniture/tables/shop_worktable_quartz_6",
+    "processors": "boombox:kogtyv/village_common",
+    "projection": "rigid",
+    "element_type": "minecraft:single_pool_element"
+   }
+  }
+ ]
+}

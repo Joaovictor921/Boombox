@@ -112,6 +112,27 @@ public class Ball extends Entity {
     /** Prorrogação do mata-mata: tempo máximo (gol de ouro) e quem ganhou nos pênaltis (-1 = não teve). */
     public static final int EXTRA = 800;
     private int shootout = -1;
+    /** 3.10: cartões (amarelos de cada um) e quem foi expulso neste jogo (aldeão ou pessoa: o time fica com um a menos). */
+    private final Map<UUID, Integer> yellows = new HashMap<>();
+    private final Set<UUID> sentOff = new HashSet<>();
+    /** Cartões mostrados no jogo (para o teste): amarelos e vermelhos. */
+    public int yellowCards, redCards;
+    /** 3.10: disputa de pênaltis de verdade (fase 5): gols e cobranças de cada time, de quem é a vez e estado. */
+    private final int[] soGoals = new int[2], soKicks = new int[2];
+    private int soTurn, soState, soPause, soKickTick;
+    /** Destino da cobrança, sorteado na hora do chute: 0 = vai onde mirou, 1 = o goleiro pega, 2 = vai para fora. */
+    private int soFate;
+    /** Para o teste: força o destino das cobranças (-1 = sorteio normal). */
+    public static int forceFate = -1;
+    private UUID soKicker;
+    /** 3.10: mascotes dos dois times (bichos grandes na beira do campo) e quanto tempo cada um ainda comemora. */
+    private final UUID[] mascot = new UUID[2];
+    private final int[] mascotParty = new int[2];
+    /** 3.10: bandeirão da torcida (blocos de lã por cima da arquibancada) e quando ele fecha. */
+    private final List<BlockPos> flag = new ArrayList<>();
+    private int flagTimer;
+    /** Resultado de cada cobrança (para o teste): "A+" gol do A, "B-" o B perdeu... */
+    public final List<String> soLog = new ArrayList<>();
     /** 3.7: depois do gol, o time que marcou não passa do meio até o outro tocar na bola (-1 = livre). */
     private int kickoffLock = -1;
     /** 3.7: barreira da falta (aldeões do time que defende) e quanto tempo ela ainda pode travar a bola. */
@@ -323,6 +344,7 @@ public class Ball extends Entity {
             if (r.ball != null && !r.ball.equals(getUUID())) return -1;
             return r.role() == RaverRoles.TEAM_A ? TEAM_A : r.role() == RaverRoles.TEAM_B ? TEAM_B : -1;
         }
+        if (sentOff.contains(e.getUUID())) return -1;
         Integer t = humans.get(e.getUUID());
         return t == null ? -1 : t;
     }
@@ -331,7 +353,7 @@ public class Ball extends Entity {
     public List<ServerPlayer> humansOf(ServerLevel sl, int team) {
         List<ServerPlayer> out = new ArrayList<>();
         for (var e : humans.entrySet()) {
-            if (e.getValue() == team && sl.getEntity(e.getKey()) instanceof ServerPlayer p && p.distanceTo(this) < 80) out.add(p);
+            if (e.getValue() == team && !sentOff.contains(e.getKey()) && sl.getEntity(e.getKey()) instanceof ServerPlayer p && p.distanceTo(this) < 80) out.add(p);
         }
         return out;
     }
@@ -509,6 +531,8 @@ public class Ball extends Entity {
         else if (tickCount % 200 == 100 && hasGoals()) clearSnow(sl); // 3.9.2: neve que cai no gramado
         if (tickCount % 200 == 40) ensureOrganizer(sl);
         if (tickCount % 10 == 5) guard(sl);
+        tickMascots(sl);
+        if (flagTimer > 0 && --flagTimer == 0) closeFlags(sl);
         if (mode == CHALLENGE) {
             tickChallenge(sl);
             return;
@@ -520,6 +544,10 @@ public class Ball extends Entity {
         if (mode == AUTO && tickCount % 40 == 17) com.boombox.server.CopaVilas.tickVenue(sl, this);
         if (varTimer > 0) {
             tickVar(sl);
+            return;
+        }
+        if (phase == 5) {
+            tickShootout(sl);
             return;
         }
         if (tickCount % 20 == 11) cheer(sl);
@@ -577,7 +605,7 @@ public class Ball extends Entity {
     private void grab(ServerLevel sl) {
         if (getY() > groundY() + 0.9) return; // bola alta passa por cima
         for (var e : humans.entrySet()) {
-            if (!(sl.getEntity(e.getKey()) instanceof ServerPlayer p) || !canKick(e.getValue())) continue;
+            if (!(sl.getEntity(e.getKey()) instanceof ServerPlayer p) || !canKick(e.getValue()) || sentOff.contains(e.getKey())) continue;
             if (ownCooldown.getOrDefault(p.getUUID(), 0) > tickCount) continue;
             double d = Math.hypot(getX() - p.getX(), getZ() - p.getZ());
             if (d < 0.9 && Math.abs(getY() - p.getY()) < 1.0) {
@@ -761,7 +789,7 @@ public class Ball extends Entity {
             if (victim != null && vd < 1.4 && random.nextDouble() < (behind ? 0.4 : 0.12)) {
                 victim.playSound(SoundEvents.VILLAGER_HURT, 1f, 1f);
                 p.sendSystemMessage(Component.literal("§cO juiz viu o carrinho no pé do adversário!"));
-                foul(1 - team, victim);
+                foul(1 - team, victim, p, behind ? 1 : 0);
                 return;
             }
             Vec3 sideV = new Vec3(-flat.z, 0, flat.x).scale(random.nextBoolean() ? 0.25 : -0.25);
@@ -771,7 +799,7 @@ public class Ball extends Entity {
         } else if (victim != null && vd < 1.6) {
             victim.playSound(SoundEvents.VILLAGER_HURT, 1f, 1f);
             p.sendSystemMessage(Component.literal("§cCarrinho sem bola: falta!"));
-            foul(1 - team, victim);
+            foul(1 - team, victim, p, 1);
         }
     }
 
@@ -824,15 +852,8 @@ public class Ball extends Entity {
             announce("§e§lEmpate! §r§fProrrogação com §egol de ouro§f: quem marcar primeiro passa. Se ninguém marcar, pênaltis.");
             setRestart(sl, KICKOFF, random.nextInt(2), center, true);
         } else if (phase == 4 && clock >= EXTRA && !restarting()) {
-            // ninguém marcou: pênaltis
-            phase = 3;
-            clock = 0;
-            whistle(sl, 3);
-            loseOwner();
-            shootout = random.nextInt(2);
-            int win = 3 + random.nextInt(3), lose = win - 1 - random.nextInt(2);
-            announce("§e§lPÊNALTIS! §r§f" + teamName(shootout) + " ganhou a disputa por " + win + " a " + lose + "!");
-            endMatch(sl);
+            // ninguém marcou: pênaltis de verdade (3.10)
+            startShootout(sl);
         } else if (phase == 2 && clock >= HALF && !restarting()) {
             phase = 3;
             clock = 0;
@@ -871,6 +892,7 @@ public class Ball extends Entity {
     public String minute() {
         if (phase == 1) return "Intervalo";
         if (phase == 3) return "Fim de jogo";
+        if (phase == 5) return "Pênaltis " + soGoals[0] + " x " + soGoals[1];
         if (phase == 4) return "Prorrogação (gol de ouro) " + (int) (clock * 15L / EXTRA) + "'";
         int m = (int) (clock * 45L / HALF) + (phase == 2 ? 45 : 0);
         return (phase == 0 ? "1º tempo " : "2º tempo ") + Math.min(phase == 0 ? 45 : 90, m) + "'";
@@ -891,6 +913,10 @@ public class Ball extends Entity {
     @Override
     public void remove(RemovalReason reason) {
         if (bar != null) bar.removeAllPlayers();
+        if (level() instanceof ServerLevel sl) {
+            closeFlags(sl);
+            if (reason.shouldDestroy()) removeMascots(sl);
+        }
         super.remove(reason);
     }
 
@@ -928,35 +954,275 @@ public class Ball extends Entity {
             case PENALTY -> "§c§lPÊNALTI! §fFalta dentro da área: pênalti para o " + who + "!";
             default -> "§fSaída de bola do " + who + ".";
         };
-        if (mode != CHALLENGE && mode != TRAINING) announce(msg);
-        if (mode != TRAINING) narrator.restart(kind, who, !wall.isEmpty());
+        if (mode != CHALLENGE && mode != TRAINING && phase != 5) announce(msg);
+        if (mode != TRAINING && phase != 5) narrator.restart(kind, who, !wall.isEmpty());
         if (mode == TRAINING) restartTaker = trPlayer;
         for (ServerPlayer h : humansOf(sl, team)) {
-            if (h.position().distanceTo(spot) < 12 && kind != KICKOFF && mode != CHALLENGE && mode != TRAINING) {
+            if (h.position().distanceTo(spot) < 12 && kind != KICKOFF && mode != CHALLENGE && mode != TRAINING && phase != 5) {
                 h.sendOverlayMessage(Component.literal("§eSua cobrança? Chegue na bola e chute (esquerdo) ou passe (direito)."));
             }
         }
     }
 
     public void foul(int fouledTeam) {
-        foul(fouledTeam, null);
+        foul(fouledTeam, null, null, 0);
     }
 
-    /** Falta: tiro livre (ou pênalti, dentro da área). Quem sofreu a falta é quem cobra (3.5.4). */
     public void foul(int fouledTeam, Entity victim) {
+        foul(fouledTeam, victim, null, 0);
+    }
+
+    /**
+     * Falta: tiro livre (ou pênalti, dentro da área). Quem sofreu a falta é quem cobra (3.5.4). 3.10: o juiz pode dar
+     * cartão para quem fez a falta ("hard": 0 = falta comum, 1 = por trás ou carrinho sem bola, 2 = agressão).
+     */
+    public void foul(int fouledTeam, Entity victim, Entity offender, int hard) {
         if (!(level() instanceof ServerLevel sl) || restarting() || !hasGoals()) return;
+        if (offender != null && mode != CHALLENGE && mode != TRAINING) card(sl, offender, hard);
         Vec3 p = position();
         int defendingGoal = fouledTeam == TEAM_A ? 1 : 0;
         if (inBox(defendingGoal, p)) {
             setRestart(sl, PENALTY, fouledTeam, fieldPoint(defendingGoal == 0 ? 5 : length - 5, 0), true);
         } else {
-            if (random.nextInt(4) == 0) announce("§e§l🟨 Cartão amarelo! §r§7O juiz não perdoou.");
             setRestart(sl, FREE_KICK, fouledTeam, fieldPoint(Math.max(1, Math.min(length - 1, u(p))), Math.max(-halfWidth + 0.5, Math.min(halfWidth - 0.5, v(p)))), true);
         }
         if (victim != null && teamOf(victim) == fouledTeam) {
             restartTaker = victim.getUUID();
             if (victim instanceof ServerPlayer vp) vp.sendOverlayMessage(Component.literal("§eVocê sofreu a falta: a cobrança é sua!"));
         }
+    }
+
+    /** Chance de cartão por tipo de falta: [amarelo, vermelho direto]. */
+    private static final double[][] CARD_CHANCE = {{0.18, 0.0}, {0.4, 0.04}, {0.55, 0.15}};
+    /** Para o teste: com isso, toda falta com infrator dá amarelo (o segundo vira vermelho). */
+    public static boolean forceCard;
+
+    private void card(ServerLevel sl, Entity who, int hard) {
+        int t = teamOf(who);
+        if (t < 0) return;
+        double[] ch = CARD_CHANCE[Math.max(0, Math.min(2, hard))];
+        double roll = random.nextDouble();
+        boolean red;
+        if (!forceCard && roll < ch[1]) red = true;
+        else if (forceCard || roll < ch[0] + ch[1]) red = yellows.merge(who.getUUID(), 1, Integer::sum) >= 2;
+        else return;
+        String name = nameOf(who), team = teamName(t);
+        whistle(sl, 2);
+        if (!red) {
+            yellowCards++;
+            announce("§e§l▮ CARTÃO AMARELO §r§fpara " + name + " §7(" + team + ")§f.");
+            narrator.line(random.nextBoolean() ? "Amarelo para " + name + "! Tá pendurado, hein? Mais uma e vai mais cedo pro chuveiro!"
+                    : "O juiz puxou o amarelo do bolso! " + name + " reclama, mas não adianta.");
+            if (who instanceof ServerPlayer p) p.sendOverlayMessage(Component.literal("§e▮ Cartão amarelo! §fMais um e você é expulso."));
+            sl.sendParticles(new net.minecraft.core.particles.DustParticleOptions(0xF0D020, 2f), who.getX(), who.getY() + 2.6, who.getZ(), 12, 0.15, 0.25, 0.05, 0);
+            return;
+        }
+        redCards++;
+        boolean second = yellows.getOrDefault(who.getUUID(), 0) >= 2;
+        announce("§c§l▮ CARTÃO VERMELHO! §r§f" + name + " §7(" + team + ")§f foi expulso" + (second ? " (segundo amarelo)" : "") + ". O " + team + " fica com um a menos!");
+        narrator.line(second ? "Segundo amarelo, é vermelho! " + name + " vai pro chuveiro mais cedo e o " + team + " fica com um a menos!"
+                : "VERMELHO DIRETO! Que entrada feia de " + name + "! Rua! O " + team + " vai ter que se virar com um a menos!");
+        sl.sendParticles(new net.minecraft.core.particles.DustParticleOptions(0xE02020, 2f), who.getX(), who.getY() + 2.6, who.getZ(), 20, 0.15, 0.25, 0.05, 0);
+        sentOff.add(who.getUUID());
+        if (who.getUUID().equals(owner)) loseOwner();
+        if (who instanceof ServerPlayer p) {
+            Sports.sendState(p, Sports.NONE);
+            Vec3 out = fieldPoint(length / 2 + 3, (t == TEAM_A ? 1 : -1) * (halfWidth + 2.5));
+            p.teleportTo(sl, out.x, center.y, out.z, java.util.Set.of(), p.getYRot(), 0f, true);
+            p.sendSystemMessage(Component.literal("§c▮ Você foi expulso! §7Assista do banco até o fim do jogo. O seu time joga com um a menos."));
+        }
+        rebench(sl);
+    }
+
+    /** Para o teste: expulsos e amarelos. */
+    public String cardsInfo() {
+        return "amarelos=" + yellowCards + " vermelhos=" + redCards + " expulsos=" + sentOff.size() + " no banco=" + benched.size();
+    }
+
+    public boolean isSentOff(Entity e) {
+        return sentOff.contains(e.getUUID());
+    }
+
+    // ------------------------------------------------------------ 3.10: disputa de pênaltis de verdade
+    public boolean inShootout() {
+        return phase == 5;
+    }
+
+    /** Quem bate a cobrança da vez (ou null). */
+    public UUID shootoutKicker() {
+        return phase == 5 ? soKicker : null;
+    }
+
+    public String shootoutInfo() {
+        return teamName(TEAM_A) + " " + soGoals[0] + " x " + soGoals[1] + " " + teamName(TEAM_B) + " cobranças=" + soKicks[0] + "/" + soKicks[1] + " fase=" + phase + " " + soLog;
+    }
+
+    private void startShootout(ServerLevel sl) {
+        phase = 5;
+        clock = 0;
+        soGoals[0] = soGoals[1] = soKicks[0] = soKicks[1] = 0;
+        soLog.clear();
+        soTurn = random.nextInt(2);
+        whistle(sl, 3);
+        loseOwner();
+        announce("§e§lPÊNALTIS! §r§fCinco cobranças para cada lado. Começa o " + teamName(soTurn) + ".");
+        narrator.line("Vai pros pênaltis! É agora que o coração sai pela boca! Quem tem medo, sai da frente da TV!");
+        setupShootKick(sl);
+    }
+
+    private void setupShootKick(ServerLevel sl) {
+        int team = soTurn;
+        // quem bate: pessoas do time primeiro, depois os aldeões (o goleiro por último), em rodízio
+        List<Entity> order = new ArrayList<>(humansOf(sl, team));
+        var rv = sl.getEntitiesOfClass(Raver.class, new AABB(center, center).inflate(50, 10, 50), r -> teamOf(r) == team);
+        rv.sort((a, b) -> Integer.compare(a.stall == 1 ? 99 : 11 - a.stall, b.stall == 1 ? 99 : 11 - b.stall));
+        order.addAll(rv);
+        Entity kicker = order.isEmpty() ? null : order.get(soKicks[team] % order.size());
+        Vec3 spot = fieldPoint(team == TEAM_A ? length - 5 : 5, 0);
+        setRestart(sl, PENALTY, team, spot, false);
+        restartTimer = 60;
+        soKicker = kicker == null ? null : kicker.getUUID();
+        restartTaker = soKicker;
+        soState = 1;
+        diving.clear();
+        String who = kicker == null ? "alguém" : nameOf(kicker);
+        entityData.set(INFO, "Pênaltis: " + soGoals[0] + " x " + soGoals[1] + "  •  vez do " + teamName(team));
+        announce("§e⚽ Cobrança " + (soKicks[team] + 1) + " do " + teamName(team) + ": §f" + who + "§e vai bater.");
+        if (kicker instanceof ServerPlayer p) {
+            Vec3 at = fieldPoint(team == TEAM_A ? length - 7.5 : 7.5, 0);
+            Vec3 g = goal(team == TEAM_A ? 1 : 0);
+            float yaw = (float) (Math.toDegrees(Math.atan2(g.z - at.z, g.x - at.x)) - 90);
+            p.teleportTo(sl, at.x, center.y, at.z, java.util.Set.of(), yaw, 0f, true);
+            p.sendOverlayMessage(Component.literal("§eSua vez! Chegue na bola e chute no gol (segure para mais força)."));
+        }
+    }
+
+    private void tickShootout(ServerLevel sl) {
+        if (tickCount % 20 == 0) scoreboard(sl);
+        switch (soState) {
+            case 1 -> {
+                if (restartKind < 0) {
+                    soState = 2;
+                    soKickTick = tickCount;
+                    // goleiro aldeão: pega uns 22% e o batedor manda para fora uns 8% (goleiro que é gente defende sozinho)
+                    boolean humanKeeper = humansOf(sl, 1 - soTurn).stream().anyMatch(h -> humanPos.getOrDefault(h.getUUID(), 6) == 0);
+                    double roll = random.nextDouble();
+                    soFate = forceFate >= 0 ? forceFate : roll < 0.08 ? 2 : !humanKeeper && roll < 0.30 ? 1 : 0;
+                    return;
+                }
+                setPos(restartSpot.x, center.y, restartSpot.z);
+                setDeltaMovement(0, getDeltaMovement().y, 0);
+                restartTimer--;
+                if (restartTimer < -20 * 25) shootResult(sl, false); // ninguém bateu: perdeu a vez
+            }
+            case 2 -> {
+                int target = soTurn == TEAM_A ? 1 : 0;
+                Vec3 pos = position();
+                double gu = u(pos);
+                boolean inNet = Blocks34.isGoal(sl.getBlockState(blockPosition())) || Blocks34.isGoal(sl.getBlockState(blockPosition().above()));
+                boolean mouth = Math.abs(v(pos)) < goalHalf - 0.1 && pos.y - center.y < goalHeight - 0.1 && (target == 0 ? gu < 0.3 : gu > length - 0.3);
+                if ((inNet && (gu < length / 2 ? 0 : 1) == target) || mouth) {
+                    shootResult(sl, true);
+                    return;
+                }
+                double toLine = target == 0 ? gu : length - gu;
+                if (soFate == 1 && toLine < 2.2) {
+                    // o goleiro voa e espalma
+                    Raver k = null;
+                    for (Raver r : sl.getEntitiesOfClass(Raver.class, getBoundingBox().inflate(12), r -> teamOf(r) == 1 - soTurn && r.stall == 1)) k = r;
+                    Vec3 vel = getDeltaMovement();
+                    setDeltaMovement(-vel.x * 0.35 + (random.nextDouble() - 0.5) * 0.3, 0.25, -vel.z * 0.35 + (random.nextDouble() - 0.5) * 0.3);
+                    if (k != null) {
+                        k.teleportTo(getX(), k.getY(), getZ());
+                        k.swing(k.getUsedItemHand(), net.minecraft.world.item.component.SwingAnimation.DEFAULT, true);
+                        lastKicker = k.getUUID();
+                    } else {
+                        lastKicker = UUID.randomUUID();
+                    }
+                    playSound(SoundEvents.WOOL_HIT, 1f, 0.7f);
+                    soFate = 0;
+                } else if (soFate == 2 && toLine < 5) {
+                    // pegou mal na bola: sobe e vai para o lado
+                    Vec3 vel = getDeltaMovement();
+                    Vec3 sideV = side.scale(v(pos) >= 0 ? 1 : -1);
+                    setDeltaMovement(vel.x + sideV.x * 0.5, 0.45, vel.z + sideV.z * 0.5);
+                    soFate = 3;
+                }
+                keeperSaves(sl);
+                boolean touched = owner != null || keeperHold != null || (lastKicker != null && soKicker != null && !lastKicker.equals(soKicker));
+                boolean out = gu < -0.5 || gu > length + 0.5 || Math.abs(v(pos)) > halfWidth + 0.3;
+                boolean dead = tickCount - soKickTick > 15 && getDeltaMovement().horizontalDistance() < 0.06;
+                if (touched || out || dead || tickCount - soKickTick > 70) shootResult(sl, false);
+            }
+            default -> {
+                if (--soPause > 0) return;
+                int winner = shootoutWinner();
+                if (winner >= 0) {
+                    finishShootout(sl, winner);
+                    return;
+                }
+                soTurn = 1 - soTurn;
+                setupShootKick(sl);
+            }
+        }
+    }
+
+    private void shootResult(ServerLevel sl, boolean goal) {
+        int team = soTurn;
+        soKicks[team]++;
+        if (goal) soGoals[team]++;
+        soLog.add((team == TEAM_A ? "A" : "B") + (goal ? "+" : "-"));
+        Entity k = soKicker == null ? null : sl.getEntity(soKicker);
+        String who = k == null ? "o batedor" : nameOf(k);
+        boolean saved = keeperHold != null || (lastKicker != null && !lastKicker.equals(soKicker));
+        if (goal) {
+            sl.sendParticles(ParticleTypes.FIREWORK, getX(), getY() + 1, getZ(), 30, 0.5, 0.5, 0.5, 0.1);
+            sl.playSound(null, blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.NEUTRAL, 1f, 1.2f);
+            fansReact(sl, team);
+            if (k != null) addCraque(k, 1);
+        }
+        announce((goal ? "§a§lGOL! §r§f" + who + " bateu e marcou." : "§c§lPERDEU! §r§f" + who + (saved ? " parou no goleiro." : " não acertou o gol."))
+                + " §7Pênaltis: " + teamName(TEAM_A) + " " + soGoals[0] + " x " + soGoals[1] + " " + teamName(TEAM_B));
+        narrator.line(goal ? (random.nextBoolean() ? "Bateu, é goool! " + who + " deslocou o goleiro!" : "Gol! Com categoria, " + who + " no cantinho!")
+                : saved ? "Defendeu! Que goleiro! " + who + " põe a mão na cabeça!" : "Perdeu! " + who + " sentiu a pressão!");
+        entityData.set(INFO, "Pênaltis: " + soGoals[0] + " x " + soGoals[1]);
+        soState = 3;
+        soPause = 50;
+        restartKind = -1;
+        keeperHold = null;
+        loseOwner();
+        diving.clear();
+    }
+
+    /** Já tem vencedor? 5 cobranças cada (ou antes, se não dá mais para alcançar); depois, alternadas até um errar. */
+    private int shootoutWinner() {
+        int a = soGoals[0], b = soGoals[1], ka = soKicks[0], kb = soKicks[1];
+        if (ka <= 5 && kb <= 5) {
+            if (a > b + (5 - kb)) return TEAM_A;
+            if (b > a + (5 - ka)) return TEAM_B;
+            if (ka == 5 && kb == 5 && a != b) return a > b ? TEAM_A : TEAM_B;
+            return -1;
+        }
+        if (ka == kb && a != b) return a > b ? TEAM_A : TEAM_B;
+        return -1;
+    }
+
+    private void finishShootout(ServerLevel sl, int winner) {
+        shootout = winner;
+        phase = 3;
+        clock = 0;
+        whistle(sl, 3);
+        restartKind = -1;
+        int w = soGoals[winner], l = soGoals[1 - winner];
+        announce("§e§lPÊNALTIS! §r§f" + teamName(winner) + " ganhou a disputa por " + w + " a " + l + "!");
+        narrator.line("ACABOU! O " + teamName(winner) + " vence nos pênaltis por " + w + " a " + l + "! Que agonia, que emoção!");
+        fansReact(sl, winner);
+        endMatch(sl);
+    }
+
+    /** Para o teste: vai direto para os pênaltis. */
+    public void testShootout() {
+        if (level() instanceof ServerLevel sl) startShootout(sl);
     }
 
     /** Quem tem que cobrar a bola parada (quem sofreu a falta), ou null. */
@@ -1170,6 +1436,13 @@ public class Ball extends Entity {
         craque.clear();
         craqueName.clear();
         varTimer = 0;
+        // 3.10: jogo novo: cartões zerados e quem foi expulso volta
+        for (UUID id : sentOff) {
+            if (humans.containsKey(id) && sl.getEntity(id) instanceof ServerPlayer p) Sports.sendState(p, Sports.FOOTBALL, mode == LEAGUE, humanPos.getOrDefault(id, 6));
+        }
+        sentOff.clear();
+        yellows.clear();
+        yellowCards = redCards = 0;
         entityData.set(NAME_A, a);
         entityData.set(NAME_B, b);
         entityData.set(COLOR_A, ca);
@@ -1190,12 +1463,15 @@ public class Ball extends Entity {
         leagueA = leagueB = null;
         setRestart(sl, KICKOFF, TEAM_A, center, true);
         spawnFans(sl);
+        spawnMascots(sl);
+        if (stadium && mode != AUTO) openFlags(sl);
         narrator.kickoff();
     }
 
     /** Põe no banco o aldeão da posição de cada pessoa do time e acerta as camisas. */
     private List<Raver> rebench(ServerLevel sl) {
         benched.clear();
+        benched.addAll(sentOff); // 3.10: expulso não volta (pessoa expulsa: o aldeão dela continua no banco)
         var all = sl.getEntitiesOfClass(Raver.class, new AABB(center, center).inflate(50, 10, 50), r -> (r.role() == RaverRoles.TEAM_A || r.role() == RaverRoles.TEAM_B) && (r.ball == null || r.ball.equals(getUUID())));
         for (var e : humans.entrySet()) {
             int role = e.getValue() == TEAM_A ? RaverRoles.TEAM_A : RaverRoles.TEAM_B;
@@ -1494,6 +1770,7 @@ public class Ball extends Entity {
 
     /** Gol ou vitória: a torcida do time comemora com sinalizador; a do outro reclama. */
     private void fansReact(ServerLevel sl, int team) {
+        if (team >= 0 && team < 2) mascotParty[team] = 100;
         for (Raver f : sl.getEntitiesOfClass(Raver.class, new AABB(center, center).inflate(60, 12, 60), r -> r.role() == RaverRoles.TORCIDA && getUUID().equals(r.ball))) {
             boolean ours = f.stall - 100 == team;
             f.celebrate(ours);
@@ -1535,6 +1812,168 @@ public class Ball extends Entity {
                 sl.addFreshEntity(f);
             }
         }
+    }
+
+    // ------------------------------------------------------------ 3.10: mascote do time
+    private static final net.minecraft.world.entity.EntityType<?>[] MASCOT_TYPES = {
+            net.minecraft.world.entity.EntityTypes.PANDA, net.minecraft.world.entity.EntityTypes.FOX, net.minecraft.world.entity.EntityTypes.WOLF,
+            net.minecraft.world.entity.EntityTypes.GOAT, net.minecraft.world.entity.EntityTypes.FROG, net.minecraft.world.entity.EntityTypes.ARMADILLO,
+            net.minecraft.world.entity.EntityTypes.PARROT, net.minecraft.world.entity.EntityTypes.CAT, net.minecraft.world.entity.EntityTypes.PIG,
+            net.minecraft.world.entity.EntityTypes.SHEEP, net.minecraft.world.entity.EntityTypes.COW, net.minecraft.world.entity.EntityTypes.CHICKEN,
+            net.minecraft.world.entity.EntityTypes.LLAMA, net.minecraft.world.entity.EntityTypes.RABBIT, net.minecraft.world.entity.EntityTypes.TURTLE,
+            net.minecraft.world.entity.EntityTypes.POLAR_BEAR};
+    private static final String[] MASCOT_NAMES = {"Panda", "Raposa", "Lobo", "Bode", "Sapo", "Tatu", "Papagaio", "Gato", "Porco",
+            "Carneiro", "Vaca", "Galo", "Lhama", "Coelho", "Tartaruga", "Urso"};
+    public static final String MASCOT_TAG = "boombox_mascote";
+
+    /** Bicho do time (sempre o mesmo para o mesmo nome de time). */
+    public static int mascotKind(String team) {
+        return Math.floorMod(team.hashCode() * 31 + 7, MASCOT_TYPES.length);
+    }
+
+    public static String mascotName(String team) {
+        return MASCOT_NAMES[mascotKind(team)];
+    }
+
+    private String ballTag() {
+        return "boombox_bola_" + getUUID();
+    }
+
+    private void removeMascots(ServerLevel sl) {
+        Vec3 c = center != null ? center : position();
+        for (Entity e : sl.getEntitiesOfClass(Entity.class, new AABB(c, c).inflate(80, 20, 80), e -> e.entityTags().contains(MASCOT_TAG) && e.entityTags().contains(ballTag()))) e.discard();
+        mascot[0] = mascot[1] = null;
+    }
+
+    /** Os dois mascotes na beira do campo, cada um do lado da sua torcida (jogo marcado: amistoso, copa, clássico). */
+    private void spawnMascots(ServerLevel sl) {
+        removeMascots(sl);
+        if (mode == AUTO || mode == CHALLENGE || mode == TRAINING || !hasGoals()) return;
+        for (int team = 0; team < 2; team++) {
+            String tn = teamName(team);
+            int kind = mascotKind(tn);
+            Entity e = MASCOT_TYPES[kind].create(sl, net.minecraft.world.entity.EntitySpawnReason.EVENT);
+            if (!(e instanceof net.minecraft.world.entity.Mob m)) continue;
+            Vec3 at = fieldPoint(length / 2 + (team == TEAM_A ? -7 : 7), (team == TEAM_A ? 1 : -1) * (halfWidth + 1.2));
+            m.snapTo(at.x, center.y, at.z, 0, 0);
+            m.setNoAi(true);
+            m.setPermanentlyInvulnerable(true);
+            m.setPersistenceRequired();
+            m.setSilent(true);
+            var sc = m.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.SCALE);
+            if (sc != null) sc.setBaseValue(kind == 0 || kind == 15 ? 1.3 : 1.8);
+            m.setCustomName(Component.literal(MASCOT_NAMES[kind] + " do " + tn).withColor(teamColor(team)));
+            m.setCustomNameVisible(true);
+            m.addTag(MASCOT_TAG);
+            m.addTag(ballTag());
+            sl.addFreshEntity(m);
+            mascot[team] = m.getUUID();
+            mascotParty[team] = 0;
+        }
+    }
+
+    /** Mascote dança na beira do campo (pulinho e giro); quando o time faz gol, pula alto e solta fogos. */
+    private void tickMascots(ServerLevel sl) {
+        if (!hasGoals()) return;
+        for (int team = 0; team < 2; team++) {
+            if (mascot[team] == null) continue;
+            if (!(sl.getEntity(mascot[team]) instanceof net.minecraft.world.entity.Mob m) || !m.isAlive()) {
+                if (tickCount % 100 == 0) mascot[team] = null;
+                continue;
+            }
+            boolean party = mascotParty[team] > 0;
+            if (party) mascotParty[team]--;
+            Vec3 home = fieldPoint(length / 2 + (team == TEAM_A ? -7 : 7), (team == TEAM_A ? 1 : -1) * (halfWidth + 1.2));
+            double t = (tickCount + team * 13) * (party ? 0.5 : 0.25);
+            double hop = party ? Math.abs(Math.sin(t)) * 1.4 : Math.max(0, Math.sin(t)) * 0.35;
+            double sway = Math.sin(t * 0.5) * (party ? 1.2 : 0.6);
+            Vec3 along = axis.scale(sway);
+            float yaw = (float) ((tickCount * (party ? 24 : 6) + team * 180) % 360);
+            m.snapTo(home.x + along.x, center.y + hop, home.z + along.z, yaw, 0);
+            m.setYHeadRot(yaw);
+            m.setYBodyRot(yaw);
+            if (party && tickCount % 8 == 0) {
+                sl.sendParticles(ParticleTypes.FIREWORK, m.getX(), m.getY() + 2, m.getZ(), 10, 0.4, 0.4, 0.4, 0.08);
+                sl.sendParticles(new net.minecraft.core.particles.DustParticleOptions(teamColor(team), 1.6f), m.getX(), m.getY() + 1.5, m.getZ(), 8, 0.6, 0.6, 0.6, 0);
+            }
+        }
+    }
+
+    /** Para o teste: os mascotes (nome e se estão vivos). */
+    public String mascotInfo(ServerLevel sl) {
+        StringBuilder b = new StringBuilder();
+        for (int t = 0; t < 2; t++) {
+            Entity e = mascot[t] == null ? null : sl.getEntity(mascot[t]);
+            b.append(e == null ? "nenhum" : e.getCustomName().getString() + (mascotParty[t] > 0 ? " (comemorando)" : "")).append(t == 0 ? " / " : "");
+        }
+        return b.toString();
+    }
+
+    // ------------------------------------------------------------ 3.10: bandeirão da torcida
+    /** Lã da cor mais parecida. */
+    private static net.minecraft.world.level.block.state.BlockState wool(int color) {
+        net.minecraft.world.item.DyeColor best = net.minecraft.world.item.DyeColor.WHITE;
+        long bd = Long.MAX_VALUE;
+        for (var d : net.minecraft.world.item.DyeColor.values()) {
+            int c = d.getTextureDiffuseColor();
+            long dr = ((c >> 16) & 255) - ((color >> 16) & 255), dg = ((c >> 8) & 255) - ((color >> 8) & 255), db = (c & 255) - (color & 255);
+            long dist = dr * dr + dg * dg + db * db;
+            if (dist < bd) { bd = dist; best = d; }
+        }
+        return net.minecraft.world.level.block.Blocks.WOOL.pick(best).defaultBlockState();
+    }
+
+    /**
+     * Antes do jogo, cada torcida abre um bandeirão por cima da cabeça, na sua arquibancada: listras na cor do time e
+     * uma estrela no meio. Fecha (os blocos somem) depois de uns 15 segundos.
+     */
+    private void openFlags(ServerLevel sl) {
+        closeFlags(sl);
+        var white = net.minecraft.world.level.block.Blocks.WOOL.pick(net.minecraft.world.item.DyeColor.WHITE).defaultBlockState();
+        java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> put = new java.util.LinkedHashMap<>();
+        for (int team = 0; team < 2; team++) {
+            var main = wool(teamColor(team));
+            var other = main.is(net.minecraft.world.level.block.Blocks.WOOL.pick(net.minecraft.world.item.DyeColor.WHITE)) ? net.minecraft.world.level.block.Blocks.WOOL.pick(net.minecraft.world.item.DyeColor.BLACK).defaultBlockState() : white;
+            int u0 = (int) Math.round(length * 0.28), u1 = (int) Math.round(length * 0.72), mid = (u0 + u1) / 2;
+            for (int row = 0; row < 4; row++) {
+                for (int uu = u0; uu <= u1; uu++) {
+                    Vec3 at = fieldPoint(uu, (team == TEAM_A ? 1 : -1) * (halfWidth + 3.5 + row));
+                    int x = (int) Math.floor(at.x), z = (int) Math.floor(at.z);
+                    if (!sl.isLoaded(new BlockPos(x, (int) center.y, z))) continue;
+                    int y = sl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                    if (Math.abs(y - center.y) > 10) continue;
+                    BlockPos q = new BlockPos(x, y + 2, z);
+                    if (!sl.getBlockState(q).isAir()) continue;
+                    // estrela: losango de outra cor no meio; o resto em listras
+                    int du = Math.abs(uu - mid), dr = Math.abs(row * 2 - 3);
+                    boolean star = du * 2 + dr <= 4;
+                    put.put(q, star ? other : (uu / 3) % 2 == 0 ? main : (row % 3 == 0 ? other : main));
+                }
+            }
+        }
+        for (var e : put.entrySet()) {
+            sl.setBlock(e.getKey(), e.getValue(), 2);
+            flag.add(e.getKey());
+        }
+        if (!flag.isEmpty()) {
+            flagTimer = 300;
+            announce("§6§l⚑ Bandeirão! §r§fAs duas torcidas abrem a bandeira gigante na arquibancada!");
+            narrator.line("Olha a festa na arquibancada! As torcidas abrem o bandeirão! Que espetáculo, minha gente!");
+        }
+    }
+
+    private void closeFlags(ServerLevel sl) {
+        for (BlockPos q : flag) {
+            var st = sl.getBlockState(q);
+            if (st.is(net.minecraft.tags.BlockTags.WOOL)) sl.setBlock(q, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+        }
+        flag.clear();
+        flagTimer = 0;
+    }
+
+    /** Para o teste: quantos blocos o bandeirão tem agora. */
+    public int flagBlocks() {
+        return flag.size();
     }
 
     /** Bandeira da cor mais parecida com a do time. */
@@ -2454,6 +2893,9 @@ public class Ball extends Entity {
         mode = AUTO;
         stadium = in.getBooleanOr("Stadium", false);
         street = in.getBooleanOr("Street", false);
+        flag.clear();
+        for (String l : in.getStringOr("Flag", "").split(",")) if (!l.isEmpty()) flag.add(BlockPos.of(Long.parseLong(l)));
+        if (!flag.isEmpty()) flagTimer = 1; // fecha no primeiro tique
     }
 
     @Override
@@ -2463,5 +2905,6 @@ public class Ball extends Entity {
         out.putInt("Mode", mode);
         out.putBoolean("Stadium", stadium);
         out.putBoolean("Street", street);
+        if (!flag.isEmpty()) out.putString("Flag", String.join(",", flag.stream().map(q -> Long.toString(q.asLong())).toList()));
     }
 }

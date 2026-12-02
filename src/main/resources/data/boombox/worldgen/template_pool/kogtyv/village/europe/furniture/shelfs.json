@@ -1,0 +1,249 @@
+{
+ "name": "boombox:kogtyv/village/europe/furniture/shelfs",
+ "fallback": "boombox:kogtyv/village/europe/furniture/shelfs",
+ "elements": [
+  {
+   "weight": 100,
+   "element": {
+    "location": "boombox:kogtyv/village/europe/furniture/shelfs/standart/two_1",
+    "processors": "boombox:kogtyv/village_common",
+    "projection": "rigid",
+    "element_type": "minecraft:legacy_single_pool_element"
+   }
+  },
+  {
+   "weight": 100,
+   "element": {
+    "location": "boombox:kogtyv/village/europe/furniture/shelfs/standart/two_2",
+    "processors": "boombox:kogtyv/village_common",
+    "projection": "rigid",
+    "element_type": "minecraft:legacy_single_pool_element"
+   }
+  },
+  {
+   "weight": 100,
+   "element": {
+    "location": "boombox:kogtyv/village/europe/furniture/shelfs/standart/two_3",
+    "processors": "boombox:kogtyv/village_common",
+    "projection": "rigid",
+    "element_type": "minecraft:legacy_single_pool_element"
+   }
+  },
+  {
+   "weight": 100,
+   "element": {
+    "location": "boombox:kogtyv/village/europe/furniture/shelfs/standart/two_4",
+    "processors": "boombox:kogtyv/village_common",
+    "projection": "rigid",
+    "element_type": "minecraft:legacy_single_pool_element"
+   }
+  },
+  {
+   "weight": 100,
+   "element": {
+    "location": "boombox:kogtyv/village/europe/furniture/shelfs/polka/two_1",
+    "processors": "boombox:kogtyv/village_common",
+    "projection": "rigid",
+    "element_type": "minecraft:legacy_single_pool_element"
+   }
+  },
+  {
+   "weight": 100,
+   "element": {
+    "location": "boombox:kogtyv/village/europe/furniture/shelfs/polka/two_2",
+    "processors": "boombox:kogtyv/village_common",
+    "projection": "rigid",
+    "element_type": "minecraft:legacy_single_pool_element"
+   }
+  },
+  {
+   "weight": 100,
+   "element": {
+    "location": "boombox:kogtyv/village/europe/furniture/shelfs/arka/two_1",
+    "processors": "boombox:kogtyv/village_common",
+    "projection": "rigid",
+    "element_type": "minecraft:legacy_single_pool_element"
+   }
+  },
+  {
+   "weight": 100,
+   "element": {
+    "location": "boombox:kogtyv/village/europe/furniture/shelfs/arka/two_2",
+    "processors": "boombox:kogtyv/village_common",
+    "projection": "rigid",
+    "element_type": "minecraft:legacy_single_pool_element"
+   }
+  },
+  {
+   "weight": 100,
+   "element": {
+    "location": "boombox:kogtyv/village/europe/furniture/shelfs/arka/two_3",
+    "processors": "boombox:kogtyv/village_common",
+    "projection": "rigid",
+    "element_type": "minecraft:legacy_single_pool_element"
+   }
+  },
+  {
+   "weight": 100,
+   "element": {
+    "location": "boombox:kogtyv/village/europe/furniture/shelfs/arka/two_4",
+    "processors": "boombox:kogtyv/village_common",
+    "projection": "rigid",
+    "element_type": "minecraft:legacy_single_pool_element"
+   }
+  },
+  {
+   "weight": 100,
+   "element": {
+    "location": "boombox:kogtyv/village/europe/furniture/shelfs/arka/two_5",
+    "processors": "boombox:kogtyv/village_common",
+    "projection": "rigid",
+    "element_type": "minecraft:legacy_single_pool_element"
+   }
+  },
+  {
+   "weight": 100,
+   "element": {
+    "location": "boombox:kogtyv/village/europe/furniture/shelfs/arka/two_6",
+    "processors": "boombox:kogtyv/village_common",
+    "projection": "rigid",
+    "element_type": "minecraft:legacy_single_pool_element"
+   }
+  },
+  {
+   "weight": 100,
+   "element": {
+    "location": "boombox:kogtyv/village/europe/furniture/shelfs/arka/two_7",
+    "processors": "boombox:kogtyv/village_common",
+    "projection": "rigid",
+    "element_type": "minecraft:legacy_single_pool_element"
+   }
+  },
+  {
+   "weight": 100,
+   "element": {
+    "location": "boombox:kogtyv/village/europe/furniture/shelfs/arka/two_8",
+    "processors": "boombox:kogtyv/village_common",
+    "projection": "rigid",
+    "element_type": "minecraft:legacy_single_pool_element"
+   }
+  },
+  {
+   "weight": 100,
+   "element": {
+    "location": "boombox:kogtyv/village/europe/furniture/shelfs/polka/two_3",
+    "processors": "boombox:kogtyv/village_common",
+    "projection": "rigid",
+    "element_type": "minecraft:legacy_single_pool_element"
+   }
+  },
+  {
+   "weight": 100,
+   "element": {
+    "location": "boombox:kogtyv/village/europe/furniture/shelfs/polka/two_4",
+    "processors": "boombox:kogtyv/village_common",
+    "projection": "rigid",
+    "element_type": "minecraft:legacy_single_pool_element"
+   }
+  },
+  {
+   "weight": 100,
+   "element": {
+    "location": "boombox:kogtyv/village/europe/furniture/shelfs/polka/two_5",
+    "processors": "boombox:kogtyv/village_common",
+    "projection": "rigid",
+    "element_type": "minecraft:legacy_single_pool_element"
+   }
+  },
+  {
+   "weight": 100,
+   "element": {
+    "location": "boombox:kogtyv/village/europe/furniture/shelfs/polka/two_6",
+    "processors": "boombox:kogtyv/village_common",
+    "projection": "rigid",
+    "element_type": "minecraft:legacy_single_pool_element"
+   }
+  },
+  {
+   "weight": 100,
+   "element": {
+    "location": "boombox:kogtyv/village/europe/furniture/shelfs/polka/two_7",
+    "processors": "boombox:kogtyv/village_common",
+    "projection": "rigid",
+    "element_type": "minecraft:legacy_single_pool_element"
+   }
+  },
+  {
+   "weight": 100,
+   "element": {
+    "location": "boombox:kogtyv/village/europe/furniture/shelfs/polka/two_8",
+    "processors": "boombox:kogtyv/village_common",
+    "projection": "rigid",
+    "element_type": "minecraft:legacy_single_pool_element"
+   }
+  },
+  {
+   "weight": 100,
+   "element": {
+    "location": "boombox:kogtyv/village/europe/furniture/shelfs/oner/clasic_1",
+    "processors": "boombox:kogtyv/village_common",
+    "projection": "rigid",
+    "element_type": "minecraft:legacy_single_pool_element"
+   }
+  },
+  {
+   "weight": 100,
+   "element": {
+    "location": "boombox:kogtyv/village/europe/furniture/shelfs/oner/clasic_2",
+    "processors": "boombox:kogtyv/village_common",
+    "projection": "rigid",
+    "element_type": "minecraft:legacy_single_pool_element"
+   }
+  },
+  {
+   "weight": 100,
+   "element": {
+    "location": "boombox:kogtyv/village/europe/furniture/shelfs/oner/chisel_1",
+    "processors": "boombox:kogtyv/village_common",
+    "projection": "rigid",
+    "element_type": "minecraft:legacy_single_pool_element"
+   }
+  },
+  {
+   "weight": 100,
+   "element": {
+    "location": "boombox:kogtyv/village/europe/furniture/shelfs/oner/chisel_2",
+    "processors": "boombox:kogtyv/village_common",
+    "projection": "rigid",
+    "element_type": "minecraft:legacy_single_pool_element"
+   }
+  },
+  {
+   "weight": 100,
+   "element": {
+    "location": "boombox:kogtyv/village/europe/furniture/shelfs/oner_polka/oak",
+    "processors": "boombox:kogtyv/village_common",
+    "projection": "rigid",
+    "element_type": "minecraft:legacy_single_pool_element"
+   }
+  },
+  {
+   "weight": 100,
+   "element": {
+    "location": "boombox:kogtyv/village/europe/furniture/shelfs/oner_polka/birch",
+    "processors": "boombox:kogtyv/village_common",
+    "projection": "rigid",
+    "element_type": "minecraft:legacy_single_pool_element"
+   }
+  },
+  {
+   "weight": 100,
+   "element": {
+    "location": "boombox:kogtyv/village/europe/furniture/shelfs/oner/clasic_3",
+    "processors": "boombox:kogtyv/village_common",
+    "projection": "rigid",
+    "element_type": "minecraft:legacy_single_pool_element"
+   }
+  }
+ ]
+}

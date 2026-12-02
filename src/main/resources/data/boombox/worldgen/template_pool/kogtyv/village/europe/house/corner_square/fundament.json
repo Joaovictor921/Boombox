@@ -1,0 +1,42 @@
+{
+ "name": "boombox:kogtyv/village/europe/house/corner_square/fundament",
+ "fallback": "boombox:kogtyv/village/europe/house/corner_square/fundament",
+ "elements": [
+  {
+   "weight": 100,
+   "element": {
+    "location": "boombox:kogtyv/village/europe/house/corner_square/fundament_a",
+    "processors": "boombox:kogtyv/set_stone_briques",
+    "projection": "rigid",
+    "element_type": "minecraft:legacy_single_pool_element"
+   }
+  },
+  {
+   "weight": 100,
+   "element": {
+    "location": "boombox:kogtyv/village/europe/house/corner_square/fundament_b",
+    "processors": "boombox:kogtyv/set_stone_briques",
+    "projection": "rigid",
+    "element_type": "minecraft:legacy_single_pool_element"
+   }
+  },
+  {
+   "weight": 100,
+   "element": {
+    "location": "boombox:kogtyv/village/europe/house/corner_square/fundament_c",
+    "processors": "boombox:kogtyv/set_stone_briques",
+    "projection": "rigid",
+    "element_type": "minecraft:legacy_single_pool_element"
+   }
+  },
+  {
+   "weight": 100,
+   "element": {
+    "location": "boombox:kogtyv/village/europe/house/corner_square/fundament_d",
+    "processors": "boombox:kogtyv/set_stone_briques",
+    "projection": "rigid",
+    "element_type": "minecraft:legacy_single_pool_element"
+   }
+  }
+ ]
+}

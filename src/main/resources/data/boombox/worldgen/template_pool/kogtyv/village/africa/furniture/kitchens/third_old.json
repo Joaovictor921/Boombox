@@ -1,0 +1,123 @@
+{
+ "name": "boombox:kogtyv/village/africa/furniture/kitchens/third_old",
+ "fallback": "boombox:kogtyv/village/africa/furniture/kitchens/third_old",
+ "elements": [
+  {
+   "weight": 1,
+   "element": {
+    "location": "boombox:kogtyv/village/africa/furniture/kitchens/third_old_1",
+    "processors": "boombox:kogtyv/village_common",
+    "projection": "rigid",
+    "element_type": "minecraft:single_pool_element"
+   }
+  },
+  {
+   "weight": 1,
+   "element": {
+    "location": "boombox:kogtyv/village/africa/furniture/kitchens/third_old_2",
+    "processors": "boombox:kogtyv/set_air_flats",
+    "projection": "rigid",
+    "element_type": "minecraft:single_pool_element"
+   }
+  },
+  {
+   "weight": 1,
+   "element": {
+    "location": "boombox:kogtyv/village/africa/furniture/kitchens/third_old_3",
+    "processors": "boombox:kogtyv/set_air_flats",
+    "projection": "rigid",
+    "element_type": "minecraft:single_pool_element"
+   }
+  },
+  {
+   "weight": 1,
+   "element": {
+    "location": "boombox:kogtyv/village/africa/furniture/kitchens/third_old_4",
+    "processors": "boombox:kogtyv/set_air_flats",
+    "projection": "rigid",
+    "element_type": "minecraft:single_pool_element"
+   }
+  },
+  {
+   "weight": 1,
+   "element": {
+    "location": "boombox:kogtyv/village/africa/furniture/kitchens/third_old_5",
+    "processors": "boombox:kogtyv/set_air_flats",
+    "projection": "rigid",
+    "element_type": "minecraft:single_pool_element"
+   }
+  },
+  {
+   "weight": 1,
+   "element": {
+    "location": "boombox:kogtyv/village/africa/furniture/kitchens/third_old_6",
+    "processors": "boombox:kogtyv/set_air_flats",
+    "projection": "rigid",
+    "element_type": "minecraft:single_pool_element"
+   }
+  },
+  {
+   "weight": 1,
+   "element": {
+    "location": "boombox:kogtyv/village/africa/furniture/kitchens/third_old_7",
+    "processors": "boombox:kogtyv/set_air_flats",
+    "projection": "rigid",
+    "element_type": "minecraft:single_pool_element"
+   }
+  },
+  {
+   "weight": 1,
+   "element": {
+    "location": "boombox:kogtyv/village/africa/furniture/kitchens/third_old_8",
+    "processors": "boombox:kogtyv/set_air_flats",
+    "projection": "rigid",
+    "element_type": "minecraft:single_pool_element"
+   }
+  },
+  {
+   "weight": 1,
+   "element": {
+    "location": "boombox:kogtyv/village/africa/furniture/kitchens/third_old_9",
+    "processors": "boombox:kogtyv/set_air_flats",
+    "projection": "rigid",
+    "element_type": "minecraft:single_pool_element"
+   }
+  },
+  {
+   "weight": 1,
+   "element": {
+    "location": "boombox:kogtyv/village/africa/furniture/kitchens/third_old_10",
+    "processors": "boombox:kogtyv/set_air_flats",
+    "projection": "rigid",
+    "element_type": "minecraft:single_pool_element"
+   }
+  },
+  {
+   "weight": 1,
+   "element": {
+    "location": "boombox:kogtyv/village/africa/furniture/kitchens/third_old_11",
+    "processors": "boombox:kogtyv/set_air_flats",
+    "projection": "rigid",
+    "element_type": "minecraft:single_pool_element"
+   }
+  },
+  {
+   "weight": 1,
+   "element": {
+    "location": "boombox:kogtyv/village/africa/furniture/kitchens/third_old_12",
+    "processors": "boombox:kogtyv/set_air_flats",
+    "projection": "rigid",
+    "element_type": "minecraft:single_pool_element"
+   }
+  },
+  {
+   "weight": 1,
+   "element": {
+    "location": "boombox:kogtyv/village/africa/furniture/kitchens/third_old_13",
+    "processors": "boombox:kogtyv/set_air_flats",
+    "projection": "rigid",
+    "element_type": "minecraft:single_pool_element"
+   }
+  }
+ ]
+}

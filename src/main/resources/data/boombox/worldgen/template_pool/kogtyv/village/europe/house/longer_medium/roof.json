@@ -1,0 +1,114 @@
+{
+ "name": "boombox:kogtyv/village/europe/house/longer_medium/roof",
+ "fallback": "boombox:kogtyv/village/europe/house/longer_medium/roof",
+ "elements": [
+  {
+   "weight": 100,
+   "element": {
+    "location": "boombox:kogtyv/village/europe/house/longer_medium/roof/pink",
+    "processors": "boombox:kogtyv/roof_colour/pink",
+    "projection": "rigid",
+    "element_type": "minecraft:legacy_single_pool_element"
+   }
+  },
+  {
+   "weight": 100,
+   "element": {
+    "location": "boombox:kogtyv/village/europe/house/longer_medium/roof/silver",
+    "processors": "boombox:kogtyv/roof_colour/silver",
+    "projection": "rigid",
+    "element_type": "minecraft:legacy_single_pool_element"
+   }
+  },
+  {
+   "weight": 100,
+   "element": {
+    "location": "boombox:kogtyv/village/europe/house/longer_medium/roof/red",
+    "processors": "boombox:kogtyv/roof_colour/red",
+    "projection": "rigid",
+    "element_type": "minecraft:legacy_single_pool_element"
+   }
+  },
+  {
+   "weight": 100,
+   "element": {
+    "location": "boombox:kogtyv/village/europe/house/longer_medium/roof/orange",
+    "processors": "boombox:kogtyv/roof_colour/orange",
+    "projection": "rigid",
+    "element_type": "minecraft:legacy_single_pool_element"
+   }
+  },
+  {
+   "weight": 100,
+   "element": {
+    "location": "boombox:kogtyv/village/europe/house/longer_medium/roof/yellow",
+    "processors": "boombox:kogtyv/roof_colour/yellow",
+    "projection": "rigid",
+    "element_type": "minecraft:legacy_single_pool_element"
+   }
+  },
+  {
+   "weight": 100,
+   "element": {
+    "location": "boombox:kogtyv/village/europe/house/longer_medium/roof/lime",
+    "processors": "boombox:kogtyv/roof_colour/lime",
+    "projection": "rigid",
+    "element_type": "minecraft:legacy_single_pool_element"
+   }
+  },
+  {
+   "weight": 100,
+   "element": {
+    "location": "boombox:kogtyv/village/europe/house/longer_medium/roof/blue",
+    "processors": "boombox:kogtyv/roof_colour/dark_blue",
+    "projection": "rigid",
+    "element_type": "minecraft:legacy_single_pool_element"
+   }
+  },
+  {
+   "weight": 100,
+   "element": {
+    "location": "boombox:kogtyv/village/europe/house/longer_medium/roof/magenta",
+    "processors": "boombox:kogtyv/roof_colour/magenta",
+    "projection": "rigid",
+    "element_type": "minecraft:legacy_single_pool_element"
+   }
+  },
+  {
+   "weight": 100,
+   "element": {
+    "location": "boombox:kogtyv/village/europe/house/longer_medium/roof/light_blue",
+    "processors": "boombox:kogtyv/roof_colour/blue",
+    "projection": "rigid",
+    "element_type": "minecraft:legacy_single_pool_element"
+   }
+  },
+  {
+   "weight": 100,
+   "element": {
+    "location": "boombox:kogtyv/village/europe/house/longer_medium/roof/dark_browny",
+    "processors": "boombox:kogtyv/roof_colour/browny",
+    "projection": "rigid",
+    "element_type": "minecraft:legacy_single_pool_element"
+   }
+  },
+  {
+   "weight": 100,
+   "element": {
+    "location": "boombox:kogtyv/village/europe/house/longer_medium/roof/browny",
+    "processors": "boombox:kogtyv/roof_colour/chaprach",
+    "projection": "rigid",
+    "element_type": "minecraft:legacy_single_pool_element"
+   }
+  },
+  {
+   "weight": 7,
+   "element": {
+    "location": "boombox:kogtyv/village/europe/house/longer_medium/roof/gray",
+    "processors": "boombox:kogtyv/roof_colour/gray",
+    "projection": "rigid",
+    "element_type": "minecraft:legacy_single_pool_element"
+   }
+  }
+ ]
+}

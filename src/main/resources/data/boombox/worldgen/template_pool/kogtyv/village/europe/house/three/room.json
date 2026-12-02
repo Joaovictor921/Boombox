@@ -1,0 +1,51 @@
+{
+ "name": "boombox:kogtyv/village/europe/house/three/room",
+ "fallback": "boombox:kogtyv/village/europe/house/three/room",
+ "elements": [
+  {
+   "weight": 100,
+   "element": {
+    "location": "boombox:kogtyv/village/europe/house/three/room/variant_1",
+    "processors": "boombox:kogtyv/village_common",
+    "projection": "rigid",
+    "element_type": "minecraft:legacy_single_pool_element"
+   }
+  },
+  {
+   "weight": 100,
+   "element": {
+    "location": "boombox:kogtyv/village/europe/house/three/room/variant_2",
+    "processors": "boombox:kogtyv/village_common",
+    "projection": "rigid",
+    "element_type": "minecraft:legacy_single_pool_element"
+   }
+  },
+  {
+   "weight": 100,
+   "element": {
+    "location": "boombox:kogtyv/village/europe/house/three/room/variant_3",
+    "processors": "boombox:kogtyv/village_common",
+    "projection": "rigid",
+    "element_type": "minecraft:legacy_single_pool_element"
+   }
+  },
+  {
+   "weight": 100,
+   "element": {
+    "location": "boombox:kogtyv/village/europe/house/three/room/variant_4",
+    "processors": "boombox:kogtyv/village_common",
+    "projection": "rigid",
+    "element_type": "minecraft:legacy_single_pool_element"
+   }
+  },
+  {
+   "weight": 100,
+   "element": {
+    "location": "boombox:kogtyv/village/europe/house/three/room/variant_5",
+    "processors": "boombox:kogtyv/village_common",
+    "projection": "rigid",
+    "element_type": "minecraft:legacy_single_pool_element"
+   }
+  }
+ ]
+}

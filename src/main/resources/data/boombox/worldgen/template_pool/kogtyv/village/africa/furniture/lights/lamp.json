@@ -1,0 +1,24 @@
+{
+ "name": "boombox:kogtyv/village/africa/furniture/lights/lamp",
+ "fallback": "boombox:kogtyv/village/africa/furniture/lights/lamp",
+ "elements": [
+  {
+   "weight": 1,
+   "element": {
+    "location": "boombox:kogtyv/village/africa/furniture/lights/lamp_blue",
+    "processors": "boombox:kogtyv/village_common",
+    "projection": "rigid",
+    "element_type": "minecraft:single_pool_element"
+   }
+  },
+  {
+   "weight": 1,
+   "element": {
+    "location": "boombox:kogtyv/village/africa/furniture/lights/lamp_yellow",
+    "processors": "boombox:kogtyv/set_air_flats",
+    "projection": "rigid",
+    "element_type": "minecraft:single_pool_element"
+   }
+  }
+ ]
+}

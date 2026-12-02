@@ -1,0 +1,60 @@
+{
+ "name": "boombox:kogtyv/village/africa/furniture/shelfs/shop_six",
+ "fallback": "boombox:kogtyv/village/africa/furniture/shelfs/shop_six",
+ "elements": [
+  {
+   "weight": 1,
+   "element": {
+    "location": "boombox:kogtyv/village/africa/furniture/shelfs/shop_six_1",
+    "processors": "boombox:kogtyv/village_common",
+    "projection": "rigid",
+    "element_type": "minecraft:single_pool_element"
+   }
+  },
+  {
+   "weight": 1,
+   "element": {
+    "location": "boombox:kogtyv/village/africa/furniture/shelfs/shop_six_2",
+    "processors": "boombox:kogtyv/set_air_flats",
+    "projection": "rigid",
+    "element_type": "minecraft:single_pool_element"
+   }
+  },
+  {
+   "weight": 1,
+   "element": {
+    "location": "boombox:kogtyv/village/africa/furniture/shelfs/shop_six_3",
+    "processors": "boombox:kogtyv/set_air_flats",
+    "projection": "rigid",
+    "element_type": "minecraft:single_pool_element"
+   }
+  },
+  {
+   "weight": 1,
+   "element": {
+    "location": "boombox:kogtyv/village/africa/furniture/shelfs/shop_six_4",
+    "processors": "boombox:kogtyv/set_air_flats",
+    "projection": "rigid",
+    "element_type": "minecraft:single_pool_element"
+   }
+  },
+  {
+   "weight": 1,
+   "element": {
+    "location": "boombox:kogtyv/village/africa/furniture/shelfs/shop_six_5",
+    "processors": "boombox:kogtyv/set_air_flats",
+    "projection": "rigid",
+    "element_type": "minecraft:single_pool_element"
+   }
+  },
+  {
+   "weight": 1,
+   "element": {
+    "location": "boombox:kogtyv/village/africa/furniture/shelfs/shop_six_6",
+    "processors": "boombox:kogtyv/set_air_flats",
+    "projection": "rigid",
+    "element_type": "minecraft:single_pool_element"
+   }
+  }
+ ]
+}

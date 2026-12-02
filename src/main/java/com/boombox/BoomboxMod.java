@@ -41,6 +41,14 @@ public class BoomboxMod implements ModInitializer {
         ServerBoomboxManager.registerReceivers();
         com.boombox.server.Features38.register(); // 3.8: mapa da vila, liga, apostas e ranking
         com.boombox.bar.Blocks39.init(); // 3.9: medalha de craque e chinelo
+        // 3.10: planta da casa própria: clique no chão marca o terreno (e o segundo clique começa a obra)
+        net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.register((player, world, hand, hit) -> {
+            if (hand != net.minecraft.world.InteractionHand.MAIN_HAND || com.boombox.village.Casas.plantaModel(player.getItemInHand(hand)) == null) {
+                return net.minecraft.world.InteractionResult.PASS;
+            }
+            if (world.isClientSide()) return net.minecraft.world.InteractionResult.SUCCESS;
+            return com.boombox.village.Casas.useOn(player, hit.getBlockPos());
+        });
         ServerFiles.registerReceivers();
 
         // aba própria do mod no modo criativo
@@ -118,6 +126,7 @@ public class BoomboxMod implements ModInitializer {
             com.boombox.server.CopaVilas.tickServer(server); // 3.9: busca de vilas e provocação do clássico
             com.boombox.server.StreetPelada.tick(server); // 3.9: pelada das crianças na rua
             com.boombox.village.StadiumRepair.tick(server); // 3.9.2: monta o pedaço do estádio que o jogo não montou
+            com.boombox.village.Casas.tick(server); // 3.10: pedreiro e obras da casa própria
         });
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> ServerBoomboxManager.clear());
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> { com.boombox.server.StreetPelada.clear(); com.boombox.village.StadiumRepair.clear(); }); // 3.9: chinelo não fica na rua

@@ -1,0 +1,15 @@
+{
+ "name": "boombox:kogtyv/village/europe/house/longer_medium/room_back",
+ "fallback": "boombox:kogtyv/village/europe/house/longer_medium/room_back",
+ "elements": [
+  {
+   "weight": 100,
+   "element": {
+    "location": "boombox:kogtyv/village/europe/house/longer_medium/room/back/variant_1",
+    "processors": "boombox:kogtyv/village_common",
+    "projection": "rigid",
+    "element_type": "minecraft:legacy_single_pool_element"
+   }
+  }
+ ]
+}

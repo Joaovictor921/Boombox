@@ -1,0 +1,41 @@
+{
+ "fallback": "minecraft:empty",
+ "elements": [
+  {
+   "weight": 1,
+   "element": {
+    "location": "boombox:kogtyv/village/africa/sandstone_town/home/edward/edward",
+    "processors": "boombox:kogtyv/sandstone_pattern/home",
+    "projection": "rigid",
+    "element_type": "minecraft:single_pool_element"
+   }
+  },
+  {
+   "weight": 1,
+   "element": {
+    "location": "boombox:kogtyv/village/africa/sandstone_town/home/kabodua/kabodua",
+    "processors": "boombox:kogtyv/sandstone_pattern/home",
+    "projection": "rigid",
+    "element_type": "minecraft:single_pool_element"
+   }
+  },
+  {
+   "weight": 1,
+   "element": {
+    "location": "boombox:kogtyv/village/africa/sandstone_town/home/melkam/melkam",
+    "processors": "boombox:kogtyv/sandstone_pattern/home",
+    "projection": "rigid",
+    "element_type": "minecraft:single_pool_element"
+   }
+  },
+  {
+   "weight": 1,
+   "element": {
+    "location": "boombox:kogtyv/village/africa/sandstone_town/home/mokko/mokko",
+    "processors": "boombox:kogtyv/sandstone_pattern/home",
+    "projection": "rigid",
+    "element_type": "minecraft:single_pool_element"
+   }
+  }
+ ]
+}

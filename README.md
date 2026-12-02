@@ -22,6 +22,32 @@ Uma boombox que toca músicas para todo mundo por perto, sincronizadas em tempo 
   - **Volume** (0–100%): vale para todos que estão ouvindo essa boombox.
 - O som é 3D: vem da boombox e diminui até sumir a ~48 blocos. Também segue o controle **Jukebox/Discos** das opções de som.
 
+## Novidades da 3.10.0
+
+- **Cartões amarelo e vermelho**: o juiz mostra cartão para quem faz falta (o infrator de verdade, aldeão ou pessoa).
+  Falta por trás e carrinho sem bola dão mais cartão; bater no adversário é quase sempre vermelho. Dois amarelos viram
+  vermelho. O expulso sai de campo e o time joga com um a menos até o fim do jogo.
+- **Pênaltis de verdade no mata-mata**: empate na prorrogação vai para a disputa de pênaltis cobrada de verdade, cinco
+  para cada lado e depois alternadas. Os aldeões batem no canto, o goleiro pula e às vezes defende, e às vezes a bola
+  vai para fora. Se você está no time, também bate.
+- **Mascote do time**: em jogo marcado (amistoso, copa, clássico) cada time tem um bicho gigante na beira do campo
+  (lobo, raposa, tatu, panda, galo...). Ele dança o jogo todo e pula soltando fogos quando o time faz gol.
+- **Bandeirão da torcida**: no estádio, antes do jogo, as duas torcidas abrem uma bandeira gigante nas cores do time
+  por cima da arquibancada.
+- **Casa própria**: toda vila tem o **Pedreiro Tião**. Clique nele para ver o catálogo, compre a planta com
+  esmeraldas e clique no chão com ela onde quer a casa (de novo para confirmar). O pedreiro faz a obra e a casa fica
+  pronta. São quatro tamanhos de terreno (pequeno 13x13, médio 21x21, grande 29x29 e mansão 37x37) e onze casas:
+  Casinha de Praia, Chalé de Madeira, Casa Moderna (com piscina) e Mansão (com piscina, quadra, garagem e fonte), feitas
+  para o Boombox, e sete casas do pacote "kogtyv - Towny and Village" (casas persas, sobrado europeu, casa de esquina,
+  casarões), que o jogo monta por peças, então cada uma sai diferente.
+
+### Créditos das casas
+
+As casas persas, europeias e do deserto vêm do pacote
+[kogtyv - Towny and Village](https://modrinth.com/datapack/kogtyv-tav), de kogtyv, sob a licença MIT
+(Copyright (c) 2023 - 2026 kogtyv). O texto da licença vai junto no mod, em
+`data/boombox/structure/kogtyv/LICENSE_kogtyv.txt`.
+
 ## Novidades da 3.9.2
 
 - **Estádio inteiro**: em algumas vilas o estádio ficava longe demais do centro, e o jogo não montava os pedaços mais

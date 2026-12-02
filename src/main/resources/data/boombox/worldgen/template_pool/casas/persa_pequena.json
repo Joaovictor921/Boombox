@@ -1,0 +1,41 @@
+{
+ "fallback": "minecraft:empty",
+ "elements": [
+  {
+   "weight": 1,
+   "element": {
+    "location": "boombox:kogtyv/village/africa/persian/house/small/v1",
+    "processors": "boombox:kogtyv/sandstone_pattern/home",
+    "projection": "rigid",
+    "element_type": "minecraft:single_pool_element"
+   }
+  },
+  {
+   "weight": 1,
+   "element": {
+    "location": "boombox:kogtyv/village/africa/persian/house/small/v2",
+    "processors": "boombox:kogtyv/sandstone_pattern/home",
+    "projection": "rigid",
+    "element_type": "minecraft:single_pool_element"
+   }
+  },
+  {
+   "weight": 1,
+   "element": {
+    "location": "boombox:kogtyv/village/africa/persian/house/small/v3",
+    "processors": "boombox:kogtyv/sandstone_pattern/home",
+    "projection": "rigid",
+    "element_type": "minecraft:single_pool_element"
+   }
+  },
+  {
+   "weight": 1,
+   "element": {
+    "location": "boombox:kogtyv/village/africa/persian/house/small/v4",
+    "processors": "boombox:kogtyv/sandstone_pattern/home",
+    "projection": "rigid",
+    "element_type": "minecraft:single_pool_element"
+   }
+  }
+ ]
+}

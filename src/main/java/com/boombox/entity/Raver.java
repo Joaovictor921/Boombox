@@ -61,6 +61,8 @@ public class Raver extends PathfinderMob {
     public net.minecraft.world.phys.Vec3 queueSpot, queueLook;
     /** Depois de entrar na balada: alguns ticks andando antes de escolher o "canto" dele. */
     public int settle;
+    /** 3.10: pedreiro trabalhando numa obra (meio do terreno), ou null. */
+    public net.minecraft.core.BlockPos workAt;
 
     public int role() {
         return entityData.get(ROLE);
@@ -181,6 +183,11 @@ public class Raver extends PathfinderMob {
         // organizador do campo / da quadra: abre a tela de amistoso ou campeonato
         if (role() == RaverRoles.ORG_FUT || role() == RaverRoles.ORG_VOLEI) {
             if (level().isClientSide() && openSetupHook != null) openSetupHook.accept(getId(), role() == RaverRoles.ORG_FUT ? 1 : 2);
+            return net.minecraft.world.InteractionResult.SUCCESS;
+        }
+        // 3.10: pedreiro: catálogo de casas
+        if (role() == RaverRoles.PEDREIRO) {
+            if (player instanceof net.minecraft.server.level.ServerPlayer sp) com.boombox.village.Casas.open(sp);
             return net.minecraft.world.InteractionResult.SUCCESS;
         }
         // freguês do bar: clique para jogar truco com ele
@@ -321,7 +328,7 @@ public class Raver extends PathfinderMob {
         if ((role() == RaverRoles.TEAM_A || role() == RaverRoles.TEAM_B) && source.getEntity() instanceof Player p) {
             for (Ball b : level.getEntitiesOfClass(Ball.class, getBoundingBox().inflate(40))) {
                 int t = b.teamOf(this);
-                if (t >= 0) b.foul(t, this);
+                if (t >= 0) b.foul(t, this, p, 2); // 3.10: bater no adversário é agressão (cartão quase certo)
                 p.sendOverlayMessage(net.minecraft.network.chat.Component.literal("§cFalta! §fNada de bater no adversário."));
             }
             playSound(SoundEvents.VILLAGER_HURT, 1f, 1f);

@@ -23,7 +23,9 @@ public final class RaverRoles {
             /** 3.8: narrador do campo e torcida (stall = 100 + time). */
             NARRADOR = 12, TORCIDA = 13,
             /** 3.9: criança da pelada na rua (stall = 200 + time). */
-            PELADA = 14;
+            PELADA = 14,
+            /** 3.10: pedreiro da vila (vende as plantas da casa própria e faz a obra). */
+            PEDREIRO = 15;
 
     private RaverRoles() {}
 
@@ -43,6 +45,7 @@ public final class RaverRoles {
             case NARRADOR -> narrador(r, level);
             case TORCIDA -> torcida(r, level);
             case PELADA -> pelada(r, level);
+            case PEDREIRO -> pedreiro(r, level);
             case DRUNK -> drunk(r, level);
             case FEIRANTE -> feirante(r, level);
             case TEAM_A, TEAM_B -> football(r, level);
@@ -292,6 +295,13 @@ public final class RaverRoles {
         boolean keeper = r.stall == 1;
         r.getLookControl().setLookAt(b.x, b.y + 0.3, b.z);
 
+        // 3.10: disputa de pênaltis: o batedor da vez e os goleiros; o resto espera no círculo do meio
+        if (ball.inShootout() && !keeper && !r.getUUID().equals(ball.shootoutKicker())) {
+            double a = (r.getId() % 20) * Math.PI / 10;
+            Vec3 c = ball.fieldPoint(ball.length() / 2 + Math.cos(a) * 3.5, Math.sin(a) * 3.5);
+            go(r, c.x, c.y, c.z, 0.6);
+            return true;
+        }
         if (ball.restarting()) {
             restart(r, ball, level, team, attack, keeper);
             return true;
@@ -739,7 +749,7 @@ public final class RaverRoles {
             double roll = r.getRandom().nextDouble();
             if (roll < 0.06) {
                 r.playSound(SoundEvents.VILLAGER_HURT, 0.8f, 1f);
-                ball.foul(1 - team, rival);
+                ball.foul(1 - team, rival, r, 0);
                 r.settle = 20;
             } else if (roll < 0.36) {
                 ball.loseOwner();
@@ -760,7 +770,7 @@ public final class RaverRoles {
         double foul = behind ? 0.12 : 0.025;
         if (roll < foul) {
             r.playSound(SoundEvents.VILLAGER_HURT, 0.8f, 1f);
-            ball.foul(1 - team, rival);
+            ball.foul(1 - team, rival, r, behind ? 1 : 0);
             r.settle = 20;
         } else if (roll < foul + 0.45) {
             // roubou: tira a bola na diagonal, para longe de quem estava com ela (que fica para trás um pouco)
@@ -1030,6 +1040,37 @@ public final class RaverRoles {
                     : "Quadra livre! Fala comigo pra jogar um 2 contra 2."));
         }
         return true;
+    }
+
+    // ------------------------------------------------------------ 3.10: pedreiro
+    private static boolean pedreiro(Raver r, ServerLevel level) {
+        if (!r.hasCustomName()) {
+            r.setCustomName(Component.literal(com.boombox.village.Casas.PEDREIRO_NAME));
+            r.setCustomNameVisible(true);
+        }
+        if (r.fieldHome == null) r.fieldHome = r.blockPosition();
+        if (r.workAt != null) {
+            // na obra: anda em volta do terreno martelando
+            if (r.tickCount % 60 == 0) {
+                double a = r.getRandom().nextDouble() * Math.PI * 2;
+                int x = r.workAt.getX() + (int) (Math.cos(a) * 6), z = r.workAt.getZ() + (int) (Math.sin(a) * 6);
+                int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                if (r.distanceToSqr(x, y, z) > 40 * 40) r.teleportTo(x + 0.5, y, z + 0.5);
+                else go(r, x + 0.5, y, z + 0.5, 0.6);
+            }
+            if (r.tickCount % 8 == 0) r.swing(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, true);
+            if (!r.getMainHandItem().is(net.minecraft.world.item.Items.IRON_SHOVEL)) r.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(net.minecraft.world.item.Items.IRON_SHOVEL));
+            if (r.hasHome()) r.clearHome();
+            return true;
+        }
+        if (!r.getMainHandItem().is(net.minecraft.world.item.Items.BRICK)) r.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(net.minecraft.world.item.Items.BRICK));
+        if (!r.hasHome()) r.setHomeTo(r.fieldHome, 4);
+        if (r.getRandom().nextInt(900) == 0) {
+            String[] lines = {"Quer casa própria? Fala comigo que eu te mostro as plantas!", "Casinha, chalé, mansão... é só escolher e pagar em esmeralda!",
+                    "Terreno bom é terreno plano. Me chama que eu levanto a sua casa!"};
+            sayNear(level, r.position(), 10, "§6<" + com.boombox.village.Casas.PEDREIRO_NAME + "> §f" + lines[r.getRandom().nextInt(lines.length)]);
+        }
+        return false;
     }
 
     // ------------------------------------------------------------ vôlei de praia

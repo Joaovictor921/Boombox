@@ -1,0 +1,51 @@
+{
+ "name": "boombox:kogtyv/village/villagers/taiga_specific",
+ "fallback": "boombox:kogtyv/village/villagers/taiga",
+ "elements": [
+  {
+   "weight": 150,
+   "element": {
+    "location": "boombox:kogtyv/village/villagers/taiga/default",
+    "processors": "minecraft:empty",
+    "projection": "rigid",
+    "element_type": "minecraft:single_pool_element"
+   }
+  },
+  {
+   "weight": 150,
+   "element": {
+    "location": "boombox:kogtyv/village/villagers/taiga/nitvit",
+    "processors": "minecraft:empty",
+    "projection": "rigid",
+    "element_type": "minecraft:single_pool_element"
+   }
+  },
+  {
+   "weight": 150,
+   "element": {
+    "location": "boombox:kogtyv/village/villagers/taiga/baby",
+    "processors": "minecraft:empty",
+    "projection": "rigid",
+    "element_type": "minecraft:single_pool_element"
+   }
+  },
+  {
+   "weight": 1,
+   "element": {
+    "location": "boombox:kogtyv/village/villagers/taiga/wolint",
+    "processors": "minecraft:empty",
+    "projection": "rigid",
+    "element_type": "minecraft:single_pool_element"
+   }
+  },
+  {
+   "weight": 1,
+   "element": {
+    "location": "boombox:kogtyv/village/villagers/taiga/nerkin",
+    "processors": "minecraft:empty",
+    "projection": "rigid",
+    "element_type": "minecraft:single_pool_element"
+   }
+  }
+ ]
+}

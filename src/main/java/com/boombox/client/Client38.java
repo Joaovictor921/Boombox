@@ -38,6 +38,7 @@ public final class Client38 {
                     else mc.gui.setScreen(new BetScreen(p.data()));
                 });
                 case Features38.UI_RANKING -> mc.execute(() -> mc.gui.setScreen(new RankingScreen(p.data())));
+                case com.boombox.village.Casas.UI_CASAS -> mc.execute(() -> mc.gui.setScreen(new CasasScreen(p.data())));
                 default -> { }
             }
         });

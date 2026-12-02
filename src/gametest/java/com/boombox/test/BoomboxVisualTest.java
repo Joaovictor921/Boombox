@@ -195,6 +195,10 @@ public class BoomboxVisualTest implements FabricClientGameTest {
             vila(ctx);
             return;
         }
+        if ("obra".equals(System.getenv("BOOMBOX_QUICK"))) {
+            obra310(ctx);
+            return;
+        }
         if ("v392".equals(System.getenv("BOOMBOX_QUICK"))) {
             v392(ctx);
             return;
@@ -210,6 +214,14 @@ public class BoomboxVisualTest implements FabricClientGameTest {
             server.runCommand("weather clear");
             if ("v39".equals(System.getenv("BOOMBOX_QUICK"))) {
                 v39(ctx, server);
+                return;
+            }
+            if ("v310".equals(System.getenv("BOOMBOX_QUICK"))) {
+                v310(ctx, server);
+                return;
+            }
+            if ("casas".equals(System.getenv("BOOMBOX_QUICK"))) {
+                casas310(ctx, server);
                 return;
             }
             if ("vip".equals(System.getenv("BOOMBOX_QUICK"))) {
@@ -2156,6 +2168,238 @@ public class BoomboxVisualTest implements FabricClientGameTest {
     }
 
     /** 3.9 (mundo plano): estádios, treino de cobrança, VAR, gol de placa, craque e pelada na rua. */
+    /** 3.10: o caminho todo numa vila de verdade: pedreiro, compra da planta, terreno, obra e casa pronta. */
+    private void obra310(ClientGameTestContext ctx) {
+        try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(st -> st.setSeed("3720")).create()) {
+            TestServerContext server = sp.getServer();
+            server.runCommand("gamerule spawn_monsters false");
+            server.runCommand("gamemode creative @a");
+            server.runCommand("time set 6000");
+            server.runCommand("gamerule advance_time false");
+            String v = server.computeOnServer(s -> {
+                var sl = s.overworld();
+                var hit = sl.getChunkSource().getGenerator().findNearestMapStructure(sl,
+                        sl.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).getOrThrow(net.minecraft.tags.StructureTags.VILLAGE),
+                        new BlockPos(0, 64, 0), 40, false);
+                return hit == null ? null : hit.getFirst().getX() + " " + hit.getFirst().getZ();
+            });
+            System.out.println("[BoomboxTest] obra vila em " + v);
+            if (v == null) return;
+            int vx = Integer.parseInt(v.split(" ")[0]), vz = Integer.parseInt(v.split(" ")[1]);
+            server.runCommand(String.format(Locale.ROOT, "tp @a %d 140 %d", vx, vz));
+            ctx.waitTicks(300);
+            // o pedreiro aparece sozinho (a pessoa está dentro da vila)
+            server.computeOnServer(s -> {
+                var sl = s.overworld();
+                var pl = s.getPlayerList().getPlayers().get(0);
+                var info = com.boombox.village.Villages.nearest(sl, pl.blockPosition());
+                if (info != null) pl.teleportTo(info.center().getX() + 0.5, sl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, info.center().getX(), info.center().getZ()) + 1, info.center().getZ() + 0.5);
+                return 1;
+            });
+            ctx.waitTicks(300);
+            String ped = server.computeOnServer(s -> {
+                var sl = s.overworld();
+                var pl = s.getPlayerList().getPlayers().get(0);
+                var info = com.boombox.village.Villages.nearest(sl, pl.blockPosition());
+                if (info == null) return "sem vila";
+                int auto = sl.getEntitiesOfClass(com.boombox.entity.Raver.class, pl.getBoundingBox().inflate(150), x -> x.role() == com.boombox.entity.RaverRoles.PEDREIRO).size();
+                var r = com.boombox.village.Casas.ensurePedreiro(sl, info);
+                if (r != null) return "pedreiros que apareceram sozinhos=" + auto + " | " + r.getName().getString() + " em " + r.blockPosition().toShortString() + " vila " + info.name();
+                return "sem pedreiro: pessoa em " + pl.blockPosition().toShortString() + " centro " + info.center().toShortString() + " carregado=" + sl.isLoaded(info.center()) + " sozinhos=" + auto;
+            });
+            System.out.println("[BoomboxTest] obra " + ped);
+            ctx.waitTicks(100);
+            // compra (sem esmeralda: não deixa), depois com esmeralda
+            String buy = server.computeOnServer(s -> {
+                var pl = s.getPlayerList().getPlayers().get(0);
+                pl.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                pl.getAbilities().mayfly = true;
+                pl.getAbilities().flying = true;
+                pl.onUpdateAbilities();
+                pl.getInventory().clearContent();
+                com.boombox.village.Casas.buy(pl, "chale_madeira");
+                int before = countPlantas(pl);
+                pl.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EMERALD, 40));
+                com.boombox.village.Casas.buy(pl, "chale_madeira");
+                return "sem dinheiro plantas=" + before + " | pagou: plantas=" + countPlantas(pl) + " esmeraldas sobrando=" + com.boombox.WorldStats.countEmeralds(pl);
+            });
+            System.out.println("[BoomboxTest] obra compra: " + buy);
+            // acha um terreno que serve perto da vila e marca (dois cliques)
+            String lot = server.computeOnServer(s -> {
+                var sl = s.overworld();
+                var pl = s.getPlayerList().getPlayers().get(0);
+                var info = com.boombox.village.Villages.nearest(sl, pl.blockPosition());
+                java.util.Map<String, Integer> why = new java.util.TreeMap<>();
+                for (int r = 30; r <= 130; r += 10) {
+                    for (int a = 0; a < 16; a++) {
+                        int x = info.center().getX() + (int) (Math.cos(a * Math.PI / 8) * r), z = info.center().getZ() + (int) (Math.sin(a * Math.PI / 8) * r);
+                        if (!sl.isLoaded(new BlockPos(x, 64, z))) continue;
+                        int y = sl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                        BlockPos c = new BlockPos(x, y, z);
+                        String w = com.boombox.village.Casas.check(sl, c, 21);
+                        if (w != null) { why.merge(w.substring(0, Math.min(30, w.length())), 1, Integer::sum); continue; }
+                        // a pessoa fica ao sul do terreno, olhando para o norte; clica no chão na beira do terreno
+                        pl.teleportTo(sl, x + 0.5, y + 3, z + 14.5, java.util.Set.of(), 180f, 30f, true);
+                        BlockPos click = new BlockPos(x, y - 1, z + 10);
+                        pl.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, findPlanta(pl));
+                        var r1 = com.boombox.village.Casas.useOn(pl, click);
+                        var r2 = com.boombox.village.Casas.useOn(pl, click);
+                        return "terreno em " + c.toShortString() + " cliques " + r1 + "/" + r2 + " obras: " + com.boombox.village.Casas.obrasInfo(s) + " plantas=" + countPlantas(pl);
+                    }
+                }
+                return "nenhum terreno serviu: " + why;
+            });
+            System.out.println("[BoomboxTest] obra terreno: " + lot);
+            ctx.waitTicks(200);
+            System.out.println("[BoomboxTest] obra andando: " + server.computeOnServer(s -> com.boombox.village.Casas.obrasInfo(s)));
+            ctx.takeScreenshot("obra_andando");
+            server.computeOnServer(s -> {
+                com.boombox.village.Casas.hurry(s);
+                return 1;
+            });
+            ctx.waitTicks(80);
+            System.out.println("[BoomboxTest] obra fim: " + server.computeOnServer(s -> com.boombox.village.Casas.obrasInfo(s)
+                    + " conquista=" + s.getPlayerList().getPlayers().get(0).getAdvancements().getOrStartProgress(s.getAdvancements().get(com.boombox.BoomboxMod.id("casa_propria"))).isDone()));
+            ctx.takeScreenshot("obra_pronta");
+        }
+    }
+
+    private static int countPlantas(net.minecraft.server.level.ServerPlayer pl) {
+        int n = 0;
+        for (int i = 0; i < pl.getInventory().getContainerSize(); i++) if (com.boombox.village.Casas.plantaModel(pl.getInventory().getItem(i)) != null) n += pl.getInventory().getItem(i).getCount();
+        return n;
+    }
+
+    private static net.minecraft.world.item.ItemStack findPlanta(net.minecraft.server.level.ServerPlayer pl) {
+        for (int i = 0; i < pl.getInventory().getContainerSize(); i++) {
+            var it = pl.getInventory().getItem(i);
+            if (com.boombox.village.Casas.plantaModel(it) != null) {
+                pl.getInventory().setItem(i, net.minecraft.world.item.ItemStack.EMPTY);
+                return it;
+            }
+        }
+        return net.minecraft.world.item.ItemStack.EMPTY;
+    }
+
+    /** 3.10: todas as casas do catálogo, uma do lado da outra, e fotos de cada uma. */
+    private static void casas310(ClientGameTestContext ctx, TestServerContext server) {
+        server.runCommand("gamemode creative @a");
+        server.runCommand("time set 6000");
+        var models = com.boombox.village.Casas.MODELS;
+        for (int i = 0; i < models.size(); i++) {
+            final int k = i;
+            int x = (i % 4) * 48, z = 300 + (i / 4) * 52;
+            server.runCommand(String.format(Locale.ROOT, "tp @a %d -30 %d", x, z + 30));
+            ctx.waitTicks(60);
+            String r = server.computeOnServer(s -> {
+                var sl = s.overworld();
+                var m = models.get(k);
+                var box = com.boombox.village.Casas.testBuild(sl, m.id(), new BlockPos(x, -60, z), net.minecraft.core.Direction.SOUTH);
+                if (box == null) return m.id() + ": FALHOU";
+                int solid = 0;
+                for (var bp : BlockPos.betweenClosed(box.minX(), -60, box.minZ(), box.maxX(), box.maxY(), box.maxZ())) if (!sl.getBlockState(bp).isAir()) solid++;
+                return m.id() + ": caixa " + (box.maxX() - box.minX() + 1) + " x " + (box.maxZ() - box.minZ() + 1) + " altura " + (box.maxY() + 60) + " blocos acima do chão=" + solid;
+            });
+            System.out.println("[BoomboxTest] casas " + r);
+            int size = com.boombox.village.Casas.LOT_SIZE[models.get(k).lot()];
+            look(ctx, server, new Vec3(x + 0.5 + size * 0.15, -60 + size * 0.55, z + size * 1.05), 180f, 30f);
+            ctx.waitTicks(40);
+            ctx.takeScreenshot("casa_" + models.get(k).id());
+        }
+    }
+
+    /** 3.10: mascote, bandeirão, cartões (amarelo, segundo amarelo, pessoa expulsa) e disputa de pênaltis de verdade. */
+    private static void v310(ClientGameTestContext ctx, TestServerContext server) {
+        server.runCommand("gamemode creative @a");
+        server.runCommand("time set 6000");
+        server.runCommand("tp @a 46 -20 230");
+        ctx.waitTicks(120);
+        server.runCommand("place template boombox:estadio_2 0 -61 200");
+        ctx.waitTicks(140);
+        Vec3 c = new Vec3(46.5, -60, 232.5);
+        server.computeOnServer(s -> {
+            var pl = s.getPlayerList().getPlayers().get(0);
+            var b = ballNear(s, c, 50, x -> x.stadium);
+            pl.teleportTo(b.center().x, b.center().y, b.center().z);
+            b.setup(pl, com.boombox.entity.Sports.AMISTOSO, "", 0, 6);
+            return 1;
+        });
+        ctx.waitTicks(60);
+        System.out.println("[BoomboxTest] v310 começo: " + server.computeOnServer(s -> {
+            var b = ballNear(s, c, 50, x -> x.stadium);
+            return "mascotes=" + b.mascotInfo(s.overworld()) + " bandeirão=" + b.flagBlocks() + " blocos";
+        }));
+        look(ctx, server, c.add(0, 9, -12), 0f, 25f);
+        ctx.waitTicks(30);
+        ctx.takeScreenshot("v310_bandeirao_mascote");
+        look(ctx, server, c.add(-12, 6, 18), 160f, 30f);
+        ctx.waitTicks(20);
+        ctx.takeScreenshot("v310_mascote");
+        ctx.waitTicks(260);
+        System.out.println("[BoomboxTest] v310 depois: bandeirão=" + server.computeOnServer(s -> ballNear(s, c, 50, x -> x.stadium).flagBlocks()) + " blocos");
+
+        // ---- cartões: um aldeão do time A leva dois amarelos (vermelho) e sai; a pessoa também é expulsa
+        com.boombox.entity.Ball.forceCard = true;
+        String cards = server.computeOnServer(s -> {
+            var b = ballNear(s, c, 50, x -> x.stadium);
+            var pl = s.getPlayerList().getPlayers().get(0);
+            var mates = s.overworld().getEntities(ModEntities.RAVER, x -> b.teamOf(x) == 0 && x.stall != 1);
+            var off = mates.get(0);
+            off.addTag("v310_expulso");
+            int before = s.overworld().getEntities(ModEntities.RAVER, x -> b.teamOf(x) == 0).size();
+            StringBuilder sb = new StringBuilder("time A em campo antes=" + before);
+            for (int i = 0; i < 2; i++) {
+                b.forcePlay();
+                b.foul(1, null, off, 0);
+                sb.append(" | falta ").append(i + 1).append(": ").append(b.cardsInfo());
+            }
+            sb.append(" | aldeão expulso fora do time=").append(b.teamOf(off) < 0);
+            sb.append(" | time A em campo depois=").append(s.overworld().getEntities(ModEntities.RAVER, x -> b.teamOf(x) == 0).size());
+            for (int i = 0; i < 2; i++) {
+                b.forcePlay();
+                b.foul(1, null, pl, 1);
+            }
+            sb.append(" | pessoa expulsa=").append(b.isSentOff(pl)).append(" time da pessoa=").append(b.teamOf(pl)).append(" ").append(b.cardsInfo());
+            return sb.toString();
+        });
+        System.out.println("[BoomboxTest] v310 cartões: " + cards);
+        com.boombox.entity.Ball.forceCard = false;
+        ctx.waitTicks(200);
+        System.out.println("[BoomboxTest] v310 expulso saiu do campo: " + server.computeOnServer(s -> {
+            var b = ballNear(s, c, 50, x -> x.stadium);
+            var off = s.overworld().getEntities(ModEntities.RAVER, x -> x.entityTags().contains("v310_expulso"));
+            if (off.isEmpty()) return "sumiu";
+            var r = off.get(0);
+            return String.format(Locale.ROOT, "v=%.1f (meia largura %.0f) fora=%s", b.v(r.position()), b.halfWidth(), Math.abs(b.v(r.position())) > b.halfWidth());
+        }));
+
+        // ---- disputa de pênaltis de verdade
+        server.computeOnServer(s -> {
+            ballNear(s, c, 50, x -> x.stadium).testShootout();
+            return 1;
+        });
+        boolean shot = false;
+        for (int k = 0; k < 60; k++) {
+            ctx.waitTicks(100);
+            String r = server.computeOnServer(s -> {
+                var b = ballNear(s, c, 50, x -> x.stadium);
+                return b.shootoutInfo() + " | " + b.mascotInfo(s.overworld()) + " | " + b.info();
+            });
+            System.out.println("[BoomboxTest] v310 pênaltis: " + r);
+            if (!shot && r.contains("+")) {
+                look(ctx, server, c.add(20, 5, 0), 90f, 15f);
+                ctx.waitTicks(10);
+                ctx.takeScreenshot("v310_penaltis");
+                shot = true;
+            }
+            if (r.contains("fase=3")) break;
+        }
+        System.out.println("[BoomboxTest] v310 fim: " + server.computeOnServer(s -> {
+            var b = ballNear(s, c, 50, x -> x.stadium);
+            return b.shootoutInfo() + " | placar " + b.info();
+        }));
+    }
+
     private static void v39(ClientGameTestContext ctx, TestServerContext server) {
         System.out.println("[BoomboxTest] v39 tempo: meio tempo=" + com.boombox.entity.Ball.HALF + " ticks, intervalo=" + com.boombox.entity.Ball.BREAK);
         server.runCommand("gamemode creative @a");

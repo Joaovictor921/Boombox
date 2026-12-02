@@ -69,6 +69,7 @@ public final class Features38 {
                     openBets(p, Integer.parseInt(f[0]));
                 }
                 case A_RANKING_OPEN -> openRanking(p);
+                case com.boombox.village.Casas.A_CASA_BUY -> com.boombox.village.Casas.buy(p, f[0]);
                 default -> { }
             }
         } catch (RuntimeException ignored) {
