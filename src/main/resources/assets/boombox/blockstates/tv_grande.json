@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "boombox:block/tv_grande"
+    },
+    "facing=east": {
+      "model": "boombox:block/tv_grande",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "boombox:block/tv_grande",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "boombox:block/tv_grande",
+      "y": 270
+    }
+  }
+}

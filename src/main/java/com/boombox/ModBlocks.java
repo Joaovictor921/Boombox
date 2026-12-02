@@ -52,8 +52,9 @@ public final class ModBlocks {
                             .sound(type.isParty() ? SoundType.METAL : SoundType.WOOD)
                             .noOcclusion()));
             Item.Properties props = new Item.Properties().setId(itemKey).useBlockDescriptionPrefix().stacksTo(1);
-            // todas as caixas dá para levar tocando na mão (cada uma com a sua animação)
-            Item item = Registry.register(BuiltInRegistries.ITEM, itemKey, new BoomboxItem(block, props));
+            // todas as caixas dá para levar tocando na mão (cada uma com a sua animação); a TV não (é só colocar)
+            Item item = Registry.register(BuiltInRegistries.ITEM, itemKey, type.isTv()
+                    ? new net.minecraft.world.item.BlockItem(block, props) : new BoomboxItem(block, props));
             BLOCKS.put(type, block);
             ITEMS.put(type, item);
             ALL_ITEMS.add(item);

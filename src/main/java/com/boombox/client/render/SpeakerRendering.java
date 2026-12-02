@@ -23,7 +23,10 @@ public final class SpeakerRendering {
                               int light, int overlay, float bass, float treble, float wheelAngle,
                               SpeakerSettings settings) {
         SpeakerSettings st = settings == null ? SpeakerSettings.DEFAULT : settings;
-        if (type.isParty()) {
+        if (type.isTv()) {
+            collector.submitCustomGeometry(poseStack, PartyGeometry.RENDER_TYPE,
+                    (pose, vc) -> TvGeometry.draw(type, pose, vc, light, overlay, bass, treble, st));
+        } else if (type.isParty()) {
             collector.submitCustomGeometry(poseStack, PartyGeometry.RENDER_TYPE,
                     (pose, vc) -> PartyGeometry.draw(type, pose, vc, light, overlay, bass, treble, wheelAngle, st));
         } else {
@@ -33,6 +36,7 @@ public final class SpeakerRendering {
     }
 
     public static float[][] extents(SpeakerType type) {
+        if (type.isTv()) return TvGeometry.extents(type);
         return type.isParty() ? PartyGeometry.extents(type) : BoomboxGeometry.EXTENTS;
     }
 }

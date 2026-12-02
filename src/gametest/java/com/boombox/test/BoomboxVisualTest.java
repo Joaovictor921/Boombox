@@ -195,6 +195,10 @@ public class BoomboxVisualTest implements FabricClientGameTest {
             vila(ctx);
             return;
         }
+        if ("v40".equals(System.getenv("BOOMBOX_QUICK"))) {
+            v40(ctx);
+            return;
+        }
         if ("obra".equals(System.getenv("BOOMBOX_QUICK"))) {
             obra310(ctx);
             return;
@@ -218,6 +222,10 @@ public class BoomboxVisualTest implements FabricClientGameTest {
             }
             if ("v310".equals(System.getenv("BOOMBOX_QUICK"))) {
                 v310(ctx, server);
+                return;
+            }
+            if ("moveis".equals(System.getenv("BOOMBOX_QUICK"))) {
+                moveis40(ctx, server);
                 return;
             }
             if ("casas".equals(System.getenv("BOOMBOX_QUICK"))) {
@@ -2168,6 +2176,199 @@ public class BoomboxVisualTest implements FabricClientGameTest {
     }
 
     /** 3.9 (mundo plano): estádios, treino de cobrança, VAR, gol de placa, craque e pelada na rua. */
+    private static String sv(TestServerContext server, java.util.function.Function<net.minecraft.server.MinecraftServer, String> f) {
+        return server.computeOnServer(f::apply);
+    }
+
+    /** Acha um terreno que serve perto do centro da vila (para um terreno de "lot" blocos). */
+    private static BlockPos lotNear(net.minecraft.server.level.ServerLevel sl, BlockPos c, int lot, int r0) {
+        for (int r = r0; r <= 150; r += 9) {
+            for (int a = 0; a < 20; a++) {
+                int x = c.getX() + (int) (Math.cos(a * Math.PI / 10) * r), z = c.getZ() + (int) (Math.sin(a * Math.PI / 10) * r);
+                if (!sl.isLoaded(new BlockPos(x, 64, z))) continue;
+                int y = sl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                BlockPos p = new BlockPos(x, y, z);
+                if (com.boombox.village.Casas.check(sl, p, lot) == null) return p;
+            }
+        }
+        return null;
+    }
+
+    /** 4.0: casa própria refeita (obra com materiais, construir sozinho, vila que cresce), TV e controle remoto. */
+    private void v40(ClientGameTestContext ctx) {
+        try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(st -> st.setSeed("3720")).create()) {
+            TestServerContext server = sp.getServer();
+            server.runCommand("gamerule spawn_monsters false");
+            server.runCommand("gamemode creative @a");
+            server.runCommand("time set 6000");
+            server.runCommand("gamerule advance_time false");
+            String v = sv(server, s -> {
+                var sl = s.overworld();
+                var hit = sl.getChunkSource().getGenerator().findNearestMapStructure(sl,
+                        sl.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).getOrThrow(net.minecraft.tags.StructureTags.VILLAGE),
+                        new BlockPos(0, 64, 0), 40, false);
+                return hit == null ? null : hit.getFirst().getX() + " " + hit.getFirst().getZ();
+            });
+            int vx = Integer.parseInt(v.split(" ")[0]), vz = Integer.parseInt(v.split(" ")[1]);
+            server.runCommand(String.format(Locale.ROOT, "tp @a %d 140 %d", vx, vz));
+            ctx.waitTicks(200);
+            sv(server, s -> {
+                var sl = s.overworld();
+                var pl = s.getPlayerList().getPlayers().get(0);
+                var info = com.boombox.village.Villages.nearest(sl, pl.blockPosition());
+                pl.teleportTo(info.center().getX() + 0.5, sl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, info.center().getX(), info.center().getZ()) + 1, info.center().getZ() + 0.5);
+                return "";
+            });
+            ctx.waitTicks(250);
+            // ---- imagens do catálogo
+            System.out.println("[BoomboxTest] v40 imagens: " + sv(server, s -> {
+                StringBuilder sb = new StringBuilder();
+                for (var p : com.boombox.village.Plantas.all(s.overworld())) {
+                    if (p.local) continue;
+                    long t0 = System.nanoTime();
+                    int n = com.boombox.village.Plantas.preview(p).length;
+                    sb.append(p.id).append('=').append(n).append("b/").append((System.nanoTime() - t0) / 1_000_000).append("ms ");
+                }
+                return sb.toString();
+            }));
+            // ---- obra do pedreiro (sobrevivência): paga, terreno, falta material, põe material, fica pronta
+            String r1 = sv(server, s -> {
+                var sl = s.overworld();
+                var pl = s.getPlayerList().getPlayers().get(0);
+                pl.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                pl.getAbilities().mayfly = true; pl.getAbilities().flying = true; pl.onUpdateAbilities();
+                pl.getInventory().clearContent();
+                var pla = com.boombox.village.Plantas.get(sl, "casinha_praia");
+                pl.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EMERALD, pla.price));
+                com.boombox.village.Casas.buy(pl, "casinha_praia\t0");
+                var info = com.boombox.village.Villages.nearest(sl, pl.blockPosition());
+                BlockPos c = lotNear(sl, info.center(), pla.lot, 30);
+                if (c == null) return "nenhum terreno";
+                pl.teleportTo(sl, c.getX() + 0.5, c.getY() + 3, c.getZ() + pla.lot / 2 + 4.5, java.util.Set.of(), 180f, 30f, true);
+                pl.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, findPlanta(pl));
+                BlockPos click = new BlockPos(c.getX(), c.getY() - 1, c.getZ() + pla.lot / 2);
+                com.boombox.village.Casas.useOn(pl, click);
+                com.boombox.village.Casas.useOn(pl, click);
+                return "terreno " + c.toShortString() + " esmeraldas sobrando=" + com.boombox.WorldStats.countEmeralds(pl) + " obras: " + com.boombox.village.Casas.obrasInfo(s);
+            });
+            System.out.println("[BoomboxTest] v40 obra: " + r1);
+            ctx.waitTicks(300);
+            System.out.println("[BoomboxTest] v40 obra sem material: " + sv(server, s -> com.boombox.village.Casas.obrasInfo(s)));
+            // põe a lista inteira no depósito (aos poucos, o barril tem 27 lugares)
+            for (int round = 0; round < 12; round++) {
+                String st = sv(server, s -> {
+                    var sl = s.overworld();
+                    var o = com.boombox.village.Casas.get(s).obras().stream().filter(x -> x.mode() == 0 && !x.done()).findFirst().orElse(null);
+                    if (o == null) return "pronta";
+                    var pla = com.boombox.village.Plantas.get(sl, o.plantaId());
+                    if (!(sl.getBlockEntity(o.deposit()) instanceof net.minecraft.world.Container dep)) return "sem depósito em " + o.deposit();
+                    // o que falta daqui para a frente
+                    java.util.Map<net.minecraft.world.item.Item, Integer> need = new java.util.LinkedHashMap<>();
+                    for (int i = o.progress(); i < pla.blocks.size(); i++) {
+                        var it = com.boombox.village.Plantas.material(pla.blocks.get(i).state());
+                        if (it != net.minecraft.world.item.Items.AIR) need.merge(it, com.boombox.village.Plantas.count(pla.blocks.get(i).state()), Integer::sum);
+                    }
+                    int slot = 0;
+                    for (int i = 0; i < dep.getContainerSize(); i++) dep.setItem(i, net.minecraft.world.item.ItemStack.EMPTY);
+                    for (var e : need.entrySet()) {
+                        int n = e.getValue();
+                        while (n > 0 && slot < dep.getContainerSize()) {
+                            int k = Math.min(n, e.getKey().getDefaultMaxStackSize());
+                            dep.setItem(slot++, new net.minecraft.world.item.ItemStack(e.getKey(), k));
+                            n -= k;
+                        }
+                    }
+                    return "bloco " + o.progress() + "/" + pla.total + " faltam " + need.size() + " tipos";
+                });
+                System.out.println("[BoomboxTest] v40 depósito " + round + ": " + st);
+                if (st.equals("pronta")) break;
+                ctx.waitTicks(200);
+            }
+            System.out.println("[BoomboxTest] v40 obra fim: " + sv(server, s -> com.boombox.village.Casas.obrasInfo(s)));
+            ctx.takeScreenshot("v40_obra_pronta");
+            // ---- construir sozinho
+            String r2 = sv(server, s -> {
+                var sl = s.overworld();
+                var pl = s.getPlayerList().getPlayers().get(0);
+                pl.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+                var pla = com.boombox.village.Plantas.get(sl, "casa_tropical");
+                com.boombox.village.Casas.buy(pl, "casa_tropical\t1");
+                var info = com.boombox.village.Villages.nearest(sl, pl.blockPosition());
+                BlockPos c = lotNear(sl, info.center(), pla.lot, 40);
+                if (c == null) return "nenhum terreno";
+                pl.teleportTo(sl, c.getX() + 0.5, c.getY() + 3, c.getZ() + pla.lot / 2 + 4.5, java.util.Set.of(), 180f, 30f, true);
+                pl.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, findPlanta(pl));
+                BlockPos click = new BlockPos(c.getX(), c.getY() - 1, c.getZ() + pla.lot / 2);
+                com.boombox.village.Casas.useOn(pl, click);
+                com.boombox.village.Casas.useOn(pl, click);
+                return "terreno " + c.toShortString() + " " + com.boombox.village.Casas.obrasInfo(s);
+            });
+            System.out.println("[BoomboxTest] v40 sozinho: " + r2);
+            ctx.waitTicks(120);
+            ctx.takeScreenshot("v40_guias");
+            for (int k = 0; k < 40; k++) {
+                // "a pessoa" põe os blocos da camada atual (no lugar certo)
+                String st = sv(server, s -> {
+                    var sl = s.overworld();
+                    var o = com.boombox.village.Casas.get(s).obras().stream().filter(x -> x.mode() == 1).findFirst().orElse(null);
+                    if (o == null) return "sem obra";
+                    if (o.done()) return "pronta";
+                    var pla = com.boombox.village.Plantas.get(sl, o.plantaId());
+                    if (o.phase() == 0) return "limpando";
+                    int guides = com.boombox.village.Casas.guideCount(o);
+                    int layer = pla.blocks.get(Math.min(o.progress(), pla.blocks.size() - 1)).pos().getY();
+                    var stg = new net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings().setRotation(net.minecraft.world.level.block.Rotation.values()[o.rot()]);
+                    int placed = 0;
+                    for (var info : pla.blocks) {
+                        if (info.pos().getY() != layer) continue;
+                        if (com.boombox.village.Plantas.material(info.state()) == net.minecraft.world.item.Items.AIR) continue;
+                        BlockPos at = o.origin().offset(net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.calculateRelativePosition(stg, info.pos()));
+                        sl.setBlock(at, info.state().rotate(net.minecraft.world.level.block.Rotation.values()[o.rot()]), 2);
+                        placed++;
+                    }
+                    return "camada " + layer + " guias=" + guides + " pus " + placed + " progresso " + o.progress() + "/" + pla.total;
+                });
+                if (k < 4 || k % 5 == 0 || st.equals("pronta")) System.out.println("[BoomboxTest] v40 sozinho " + k + ": " + st);
+                if (st.equals("pronta")) break;
+                ctx.waitTicks(25);
+            }
+            // ---- vila que cresce (um "dia" de 200 tiques no teste)
+            String g0 = sv(server, s -> {
+                com.boombox.village.Casas.growEvery = 200;
+                var sl = s.overworld();
+                var pl = s.getPlayerList().getPlayers().get(0);
+                var info = com.boombox.village.Villages.nearest(sl, pl.blockPosition());
+                pl.teleportTo(info.center().getX() + 0.5, sl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, info.center().getX(), info.center().getZ()) + 1, info.center().getZ() + 0.5);
+                return "aldeões=" + sl.getEntitiesOfClass(net.minecraft.world.entity.npc.villager.Villager.class, new net.minecraft.world.phys.AABB(info.center()).inflate(96, 40, 96)).size();
+            });
+            ctx.waitTicks(1400);
+            System.out.println("[BoomboxTest] v40 vila cresce: antes " + g0 + " depois " + sv(server, s -> {
+                var sl = s.overworld();
+                var pl = s.getPlayerList().getPlayers().get(0);
+                var info = com.boombox.village.Villages.nearest(sl, pl.blockPosition());
+                return "aldeões=" + sl.getEntitiesOfClass(net.minecraft.world.entity.npc.villager.Villager.class, new net.minecraft.world.phys.AABB(info.center()).inflate(96, 40, 96)).size()
+                        + " casas da vila=" + com.boombox.village.Casas.grown(s, info.id()) + " obras: " + com.boombox.village.Casas.obrasInfo(s);
+            }));
+            // ---- TV e controle remoto
+            String tv = sv(server, s -> {
+                var sl = s.overworld();
+                var pl = s.getPlayerList().getPlayers().get(0);
+                BlockPos base = pl.blockPosition().offset(6, 0, 0);
+                BlockPos tvp = base, spk = base.offset(4, 0, 0);
+                sl.setBlock(tvp, com.boombox.ModBlocks.BLOCKS.get(com.boombox.SpeakerType.TV_MEDIUM).defaultBlockState(), 3);
+                sl.setBlock(spk, com.boombox.ModBlocks.BLOCKS.get(com.boombox.SpeakerType.PARTY_SMALL).defaultBlockState(), 3);
+                var remote = new net.minecraft.world.item.ItemStack(com.boombox.bar.Blocks40.CONTROLE);
+                pl.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, remote);
+                var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(tvp), net.minecraft.core.Direction.UP, tvp, false);
+                remote.useOn(new net.minecraft.world.item.context.UseOnContext(pl, net.minecraft.world.InteractionHand.MAIN_HAND, hit));
+                var paired = com.boombox.bar.Blocks40.ControleItem.paired(pl.getMainHandItem());
+                boolean linked = com.boombox.server.ServerBoomboxManager.linkPair(sl, tvp, spk, pl.getUUID());
+                return "pareado=" + tvp.equals(paired) + " ligada=" + linked + " controle de longe=" + com.boombox.bar.Blocks40.remoteFor(pl, tvp);
+            });
+            System.out.println("[BoomboxTest] v40 TV: " + tv);
+        }
+    }
+
     /** 3.10: o caminho todo numa vila de verdade: pedreiro, compra da planta, terreno, obra e casa pronta. */
     private void obra310(ClientGameTestContext ctx) {
         try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(st -> st.setSeed("3720")).create()) {
@@ -2281,30 +2482,154 @@ public class BoomboxVisualTest implements FabricClientGameTest {
         return net.minecraft.world.item.ItemStack.EMPTY;
     }
 
+    /** 4.0: móveis novos, TVs, painel de TV, tela do catálogo e o interior das casas. */
+    private static void moveis40(ClientGameTestContext ctx, TestServerContext server) {
+        server.runCommand("gamemode creative @a");
+        server.runCommand("time set 6000");
+        server.runCommand("tp @a 0 -59 0");
+        ctx.waitTicks(60);
+        server.computeOnServer(s -> {
+            var sl = s.overworld();
+            var B40 = com.boombox.bar.Blocks40.class;
+            int y = -60;
+            // parede ao fundo (z = -6) com painéis 4 x 3 e a sala
+            for (int x = -8; x <= 8; x++) for (int yy = y; yy < y + 6; yy++) sl.setBlock(new BlockPos(x, yy, -6), net.minecraft.world.level.block.Blocks.QUARTZ_BLOCK.defaultBlockState(), 3);
+            for (int x = -6; x <= -3; x++) for (int yy = y + 1; yy <= y + 3; yy++)
+                sl.setBlock(new BlockPos(x, yy, -5), com.boombox.bar.Blocks40.PAINEL_TV.defaultBlockState().setValue(com.boombox.bar.FacingBlock.FACING, net.minecraft.core.Direction.SOUTH), 3);
+            var tvS = com.boombox.ModBlocks.BLOCKS.get(com.boombox.SpeakerType.TV_SMALL).defaultBlockState().setValue(com.boombox.BoomboxBlock.FACING, net.minecraft.core.Direction.SOUTH);
+            var tvM = com.boombox.ModBlocks.BLOCKS.get(com.boombox.SpeakerType.TV_MEDIUM).defaultBlockState().setValue(com.boombox.BoomboxBlock.FACING, net.minecraft.core.Direction.SOUTH);
+            var tvL = com.boombox.ModBlocks.BLOCKS.get(com.boombox.SpeakerType.TV_LARGE).defaultBlockState().setValue(com.boombox.BoomboxBlock.FACING, net.minecraft.core.Direction.SOUTH);
+            sl.setBlock(new BlockPos(0, y, -4), tvS, 3);
+            sl.setBlock(new BlockPos(3, y, -4), tvM, 3);
+            sl.setBlock(new BlockPos(7, y, -4), tvL, 3);
+            // sofás (fileira de 3 e um sozinho) olhando para as TVs
+            for (int x = -1; x <= 1; x++) sl.setBlock(new BlockPos(x, y, 1), com.boombox.bar.Blocks40.SOFAS[0].defaultBlockState().setValue(com.boombox.bar.FacingBlock.FACING, net.minecraft.core.Direction.NORTH), 3);
+            sl.setBlock(new BlockPos(4, y, 1), com.boombox.bar.Blocks40.SOFAS[3].defaultBlockState().setValue(com.boombox.bar.FacingBlock.FACING, net.minecraft.core.Direction.NORTH), 3);
+            sl.setBlock(new BlockPos(5, y, 1), com.boombox.bar.Blocks40.SOFAS[3].defaultBlockState().setValue(com.boombox.bar.FacingBlock.FACING, net.minecraft.core.Direction.NORTH), 3);
+            // mesa de jantar com cadeiras
+            sl.setBlock(new BlockPos(-5, y, 2), com.boombox.bar.Blocks40.MESA_JANTAR.defaultBlockState(), 3);
+            sl.setBlock(new BlockPos(-4, y, 2), com.boombox.bar.Blocks40.MESA_JANTAR.defaultBlockState(), 3);
+            sl.setBlock(new BlockPos(-5, y, 1), com.boombox.bar.Blocks40.CADEIRA_JANTAR.defaultBlockState().setValue(com.boombox.bar.FacingBlock.FACING, net.minecraft.core.Direction.SOUTH), 3);
+            sl.setBlock(new BlockPos(-4, y, 1), com.boombox.bar.Blocks40.CADEIRA_JANTAR.defaultBlockState().setValue(com.boombox.bar.FacingBlock.FACING, net.minecraft.core.Direction.SOUTH), 3);
+            sl.setBlock(new BlockPos(-5, y, 3), com.boombox.bar.Blocks40.CADEIRA_JANTAR_BRANCA.defaultBlockState().setValue(com.boombox.bar.FacingBlock.FACING, net.minecraft.core.Direction.NORTH), 3);
+            sl.setBlock(new BlockPos(-4, y, 3), com.boombox.bar.Blocks40.CADEIRA_JANTAR_BRANCA.defaultBlockState().setValue(com.boombox.bar.FacingBlock.FACING, net.minecraft.core.Direction.NORTH), 3);
+            String parts = "";
+            for (int x = -1; x <= 1; x++) parts += sl.getBlockState(new BlockPos(x, y, 1)).getValue(com.boombox.bar.Blocks40.PART) + " ";
+            System.out.println("[BoomboxTest] moveis sofá: " + parts + "| " + sl.getBlockState(new BlockPos(4, y, 1)).getValue(com.boombox.bar.Blocks40.PART) + " " + sl.getBlockState(new BlockPos(5, y, 1)).getValue(com.boombox.bar.Blocks40.PART));
+            return 1;
+        });
+        look(ctx, server, new Vec3(0.5, -57.5, 7.5), 180f, 15f);
+        ctx.waitTicks(40);
+        ctx.takeScreenshot("moveis_sala");
+        look(ctx, server, new Vec3(-6.5, -58.5, 6.5), 200f, 25f);
+        ctx.waitTicks(20);
+        ctx.takeScreenshot("moveis_jantar");
+        // tela do catálogo (abre no cliente com os dados que o servidor mandaria)
+        String data = server.computeOnServer(s -> {
+            var sl = s.overworld();
+            StringBuilder sb = new StringBuilder("120\t0\n");
+            for (var pl : com.boombox.village.Plantas.all(sl)) {
+                sb.append(pl.id).append('\t').append(pl.name).append('\t').append(pl.style).append('\t').append(pl.credit).append('\t').append(pl.lot).append('\t')
+                        .append(pl.price).append('\t').append(com.boombox.village.Casas.selfPrice(pl)).append('\t').append(pl.total).append('\t').append(pl.sx + " x " + pl.sz)
+                        .append('\t').append(com.boombox.village.Plantas.materialsText(pl, 6)).append('\t').append(pl.about).append('\n');
+            }
+            return sb.toString();
+        });
+        String prev = server.computeOnServer(s -> "mansao\t" + java.util.Base64.getEncoder().encodeToString(com.boombox.village.Plantas.preview(com.boombox.village.Plantas.get(s.overworld(), "mansao"))));
+        ctx.runOnClient(mc -> {
+            mc.gui.setScreen(new com.boombox.client.CasasScreen(data));
+            com.boombox.client.CasasScreen.preview(prev);
+        });
+        ctx.waitTicks(20);
+        ctx.takeScreenshot("catalogo");
+        ctx.runOnClient(mc -> mc.gui.setScreen(null));
+        // interiores: mansão e casa moderna por dentro
+        server.runCommand("tp @a 200 -40 200");
+        ctx.waitTicks(80);
+        server.computeOnServer(s -> {
+            com.boombox.village.Casas.testBuild(s.overworld(), "casa_moderna", new BlockPos(200, -60, 200), net.minecraft.core.Direction.SOUTH);
+            com.boombox.village.Casas.testBuild(s.overworld(), "mansao", new BlockPos(260, -60, 200), net.minecraft.core.Direction.SOUTH);
+            return 1;
+        });
+        look(ctx, server, new Vec3(200 - 7.5, -58, 200 + 1.5), 250f, 12f);
+        ctx.waitTicks(40);
+        ctx.takeScreenshot("dentro_moderna");
+        look(ctx, server, new Vec3(260 - 4.5, -58, 200 + 4), 100f, 12f);
+        ctx.waitTicks(30);
+        ctx.takeScreenshot("dentro_mansao");
+        // casa do litematic que veio vazia e foi mobiliada (se tiver a pasta)
+        String furn = server.computeOnServer(s -> {
+            var sl = s.overworld();
+            StringBuilder sb = new StringBuilder();
+            for (var pl : com.boombox.village.Plantas.all(sl)) {
+                if (!pl.local || !pl.about.contains("mobiliou")) continue;
+                int beds = 0, sofas = 0, tvs = 0, mesas = 0, kitchen = 0;
+                for (var i : pl.blocks) {
+                    String n = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(i.state().getBlock()).getPath();
+                    if (n.endsWith("_bed")) beds++;
+                    if (n.startsWith("sofa_")) sofas++;
+                    if (n.startsWith("tv_")) tvs++;
+                    if (n.startsWith("mesa_jantar")) mesas++;
+                    if (n.equals("smoker")) kitchen++;
+                }
+                sb.append(pl.name).append(" (camas ").append(beds / 2).append(", sofás ").append(sofas).append(", TVs ").append(tvs).append(", mesas ").append(mesas).append(", cozinhas ").append(kitchen).append("); ");
+            }
+            return sb.toString();
+        });
+        System.out.println("[BoomboxTest] moveis mobiliadas pelo pedreiro: " + furn);
+        server.runCommand("tp @a 330 -40 200");
+        ctx.waitTicks(80);
+        // câmera dentro da sala mobiliada da House 3 (olhando o sofá)
+        String cam = server.computeOnServer(s -> {
+            var sl = s.overworld();
+            var h3 = com.boombox.village.Plantas.all(sl).stream().filter(pl -> pl.id.contains("House-3")).findFirst().orElse(null);
+            if (h3 == null) return "";
+            var box = com.boombox.village.Casas.testBuild(sl, h3.id, new BlockPos(330, -60, 200), net.minecraft.core.Direction.SOUTH);
+            for (var i : h3.blocks) {
+                String n = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(i.state().getBlock()).getPath();
+                if (!n.startsWith("sofa_")) continue;
+                var f = i.state().getValue(com.boombox.bar.FacingBlock.FACING);
+                BlockPos w = new BlockPos(box.minX(), box.minY(), box.minZ()).offset(i.pos());
+                BlockPos eye = w.relative(f, 3);
+                float yaw = f.getOpposite().toYRot();
+                return eye.getX() + 0.5 + " " + (eye.getY() + 1.2) + " " + (eye.getZ() + 0.5) + " " + yaw;
+            }
+            return "";
+        });
+        String[] cf = cam.isEmpty() ? new String[]{"330", "-56", "200", "180"} : cam.split(" ");
+        look(ctx, server, new Vec3(Double.parseDouble(cf[0]), Double.parseDouble(cf[1]), Double.parseDouble(cf[2])), Float.parseFloat(cf[3]), 10f);
+        ctx.waitTicks(30);
+        ctx.takeScreenshot("house3_mobiliada");
+    }
+
     /** 3.10: todas as casas do catálogo, uma do lado da outra, e fotos de cada uma. */
     private static void casas310(ClientGameTestContext ctx, TestServerContext server) {
         server.runCommand("gamemode creative @a");
         server.runCommand("time set 6000");
-        var models = com.boombox.village.Casas.MODELS;
-        for (int i = 0; i < models.size(); i++) {
-            final int k = i;
-            int x = (i % 4) * 48, z = 300 + (i / 4) * 52;
+        var list = server.computeOnServer(s -> com.boombox.village.Plantas.all(s.overworld()).stream().map(p -> p.id + "\t" + p.lot).toList());
+        String only = System.getenv("BOOMBOX_CASAS_SO");
+        int k = 0;
+        for (String line : list) {
+            String id = line.split("\t")[0];
+            int lot = Integer.parseInt(line.split("\t")[1]);
+            if (only != null && !id.contains(only)) continue;
+            if (lot > 90) { System.out.println("[BoomboxTest] casas " + id + ": grande demais para a foto (" + lot + ")"); continue; }
+            int x = (k % 4) * 100, z = 300 + (k / 4) * 100;
+            k++;
             server.runCommand(String.format(Locale.ROOT, "tp @a %d -30 %d", x, z + 30));
-            ctx.waitTicks(60);
+            ctx.waitTicks(80);
             String r = server.computeOnServer(s -> {
                 var sl = s.overworld();
-                var m = models.get(k);
-                var box = com.boombox.village.Casas.testBuild(sl, m.id(), new BlockPos(x, -60, z), net.minecraft.core.Direction.SOUTH);
-                if (box == null) return m.id() + ": FALHOU";
-                int solid = 0;
-                for (var bp : BlockPos.betweenClosed(box.minX(), -60, box.minZ(), box.maxX(), box.maxY(), box.maxZ())) if (!sl.getBlockState(bp).isAir()) solid++;
-                return m.id() + ": caixa " + (box.maxX() - box.minX() + 1) + " x " + (box.maxZ() - box.minZ() + 1) + " altura " + (box.maxY() + 60) + " blocos acima do chão=" + solid;
+                var p = com.boombox.village.Plantas.get(sl, id);
+                var box = com.boombox.village.Casas.testBuild(sl, id, new BlockPos(x, -60, z), net.minecraft.core.Direction.SOUTH);
+                if (box == null) return id + ": FALHOU";
+                return id + " (" + p.name + "): " + p.sx + "x" + p.sz + "x" + p.sy + " piso y=" + p.floorY + " blocos=" + p.total + " terreno=" + p.lot + " preço=" + p.price
+                        + " sozinho=" + com.boombox.village.Casas.selfPrice(p) + " materiais: " + com.boombox.village.Plantas.materialsText(p, 5);
             });
             System.out.println("[BoomboxTest] casas " + r);
-            int size = com.boombox.village.Casas.LOT_SIZE[models.get(k).lot()];
-            look(ctx, server, new Vec3(x + 0.5 + size * 0.15, -60 + size * 0.55, z + size * 1.05), 180f, 30f);
+            look(ctx, server, new Vec3(x + 0.5 + lot * 0.3, -60 + lot * 0.55, z + lot * 1.0), 165f, 30f);
             ctx.waitTicks(40);
-            ctx.takeScreenshot("casa_" + models.get(k).id());
+            ctx.takeScreenshot("casa_" + id.replace("local/", "local_").replaceAll("[^a-zA-Z0-9_]", "_"));
         }
     }
 

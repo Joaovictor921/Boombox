@@ -41,6 +41,11 @@ public class BoomboxBlock extends Block implements EntityBlock {
         if (type == SpeakerType.BOOMBOX) {
             shapeNS = Block.box(0.5, 0, 4, 15.5, 13.5, 11.5);
             shapeEW = Block.box(4, 0, 0.5, 11.5, 13.5, 15.5);
+        } else if (type.isTv()) {
+            // TV: a caixa de colisão fica no bloco (a tela pode ser maior que ele)
+            double hw = Math.min(8, type.width / 2.0), h = Math.min(24, type.height);
+            shapeNS = Block.box(8 - hw, 0, 5, 8 + hw, h, 11);
+            shapeEW = Block.box(5, 0, 8 - hw, 11, h, 8 + hw);
         } else {
             double hw = type.width / 2.0, hd = type.depth / 2.0;
             shapeNS = Block.box(8 - hw, 0, 8 - hd, 8 + hw, type.height, 8 + hd);

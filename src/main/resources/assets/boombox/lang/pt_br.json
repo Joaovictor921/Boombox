@@ -111,5 +111,20 @@
   "block.boombox.quadro_ranking": "Quadro do Ranking",
   "item.boombox.mapa_vila": "Mapa da Vila",
   "item.boombox.medalha_craque": "Medalha de Craque",
-  "block.boombox.chinelo": "Chinelo"
+  "block.boombox.chinelo": "Chinelo",
+  "block.boombox.tv_pequena": "TV Pequena",
+  "block.boombox.tv_media": "TV Média",
+  "block.boombox.tv_grande": "TV Grande",
+  "block.boombox.painel_tv": "Painel de TV",
+  "item.boombox.controle_remoto": "Controle Remoto",
+  "block.boombox.mesa_jantar": "Mesa de Jantar",
+  "block.boombox.mesa_jantar_branca": "Mesa de Jantar Branca",
+  "block.boombox.cadeira_jantar": "Cadeira de Jantar",
+  "block.boombox.cadeira_jantar_branca": "Cadeira de Jantar Branca",
+  "block.boombox.sofa_cinza": "Sofá Cinza",
+  "block.boombox.sofa_branco": "Sofá Branco",
+  "block.boombox.sofa_marrom": "Sofá Marrom",
+  "block.boombox.sofa_azul": "Sofá Azul",
+  "block.boombox.sofa_vermelho": "Sofá Vermelho",
+  "block.boombox.sofa_verde": "Sofá Verde"
 }

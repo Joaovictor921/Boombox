@@ -20,6 +20,9 @@
   "mixins": [
     "AllayMixin",
     "JigsawStructureMixin",
-    "StructurePiecesBuilderAccessor"
+    "StructurePiecesBuilderAccessor",
+    "StructureTemplateAccessor",
+    "BlockDisplayInvoker",
+    "DisplayInvoker"
   ]
 }

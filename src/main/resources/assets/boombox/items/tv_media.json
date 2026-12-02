@@ -1,0 +1,10 @@
+{
+  "model": {
+    "type": "minecraft:special",
+    "base": "boombox:item/tv_media",
+    "model": {
+      "type": "boombox:boombox",
+      "speaker": "tv_media"
+    }
+  }
+}

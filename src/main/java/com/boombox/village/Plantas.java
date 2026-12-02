@@ -1,0 +1,516 @@
+package com.boombox.village;
+
+import com.boombox.BoomboxMod;
+import com.boombox.mixin.StructureTemplateAccessor;
+import net.minecraft.SharedConstants;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.IntTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtAccounter;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.Tag;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.datafix.DataFixTypes;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.EmptyBlockGetter;
+import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.DoublePlantBlock;
+import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BedPart;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.block.state.properties.SlabType;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+
+import java.io.ByteArrayOutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Stream;
+
+/**
+ * 4.0: plantas de casa. Cada planta é um molde (as casas que vêm no mod, ou arquivos .litematic e .nbt que você põe na
+ * pasta boombox/casas da instância, que só existem no seu jogo). De cada uma sai a lista exata de materiais, o preço
+ * (pelo tamanho e pelos blocos) e uma imagem de como a casa fica.
+ */
+public final class Plantas {
+    private Plantas() {}
+
+    /** Uma casa que vem no mod: molde boombox:casas/<id>. */
+    public record Bundled(String id, String name, String style, String credit, String about) {}
+
+    public static final List<Bundled> BUNDLED = new ArrayList<>(List.of(
+            new Bundled("casinha_praia", "Casinha de Praia", "Praia", "Boombox", "Madeira clara, varanda com rede, cozinha, quarto e horta."),
+            new Bundled("casa_tropical", "Casa Tropical", "Praia", "Boombox", "Palafita de bambu com deque, rede, chuveirão e coqueiros."),
+            new Bundled("casa_colonial", "Casa Colonial", "Tradicional", "Boombox", "Paredes brancas, janelas azuis, telhado de barro, varanda e quintal."),
+            new Bundled("sobrado_tijolinho", "Sobrado de Tijolinho", "Tradicional", "Boombox", "Dois andares de tijolo, sala, cozinha, banheiro e dois quartos."),
+            new Bundled("chale_madeira", "Chalé de Madeira", "Rústica", "Boombox", "Dois andares, lareira, cozinha, varanda e dois quartos."),
+            new Bundled("casa_de_pedra", "Casa de Pedra", "Rústica", "Boombox", "Pedra e madeira escura, lareira, adega, oficina e jardim."),
+            new Bundled("casa_minimalista", "Casa Minimalista", "Moderna", "Boombox", "Concreto e vidro, sala integrada, deque e jardim de pedras."),
+            new Bundled("casa_moderna", "Casa Moderna", "Moderna", "Boombox", "Vidro e concreto, piscina, sala com TV, suíte e jardim."),
+            new Bundled("casa_de_fazenda", "Casa de Fazenda", "Campo", "Boombox", "Casa com varanda, celeiro, curral, horta e poço."),
+            new Bundled("mansao", "Mansão", "Luxo", "Boombox", "Dois andares, piscina, quadra, garagem, fonte e quatro suítes."),
+            // casas do pacote "kogtyv - Towny and Village" (licença MIT), montadas e salvas como molde (duas de cada)
+            new Bundled("kogtyv_persa_pequena_1", "Casinha Persa", "Persa", "kogtyv (MIT)", "Casinha de arenito com móveis."),
+            new Bundled("kogtyv_persa_pequena_2", "Casinha Persa II", "Persa", "kogtyv (MIT)", "Casinha de arenito com móveis."),
+            new Bundled("kogtyv_persa_media_1", "Casa Persa", "Persa", "kogtyv (MIT)", "Casa de arenito com cozinha e quarto."),
+            new Bundled("kogtyv_persa_media_2", "Casa Persa II", "Persa", "kogtyv (MIT)", "Casa de arenito com cozinha e quarto."),
+            new Bundled("kogtyv_persa_grande_1", "Casarão Persa", "Persa", "kogtyv (MIT)", "Casarão de arenito com pátio e vários quartos."),
+            new Bundled("kogtyv_persa_grande_2", "Casarão Persa II", "Persa", "kogtyv (MIT)", "Casarão de arenito com pátio e vários quartos."),
+            new Bundled("kogtyv_casarao_do_deserto_1", "Casarão do Deserto", "Persa", "kogtyv (MIT)", "Casarão comprido de arenito, com lojinha embaixo."),
+            new Bundled("kogtyv_casarao_do_deserto_2", "Casarão do Deserto II", "Persa", "kogtyv (MIT)", "Casarão comprido de arenito, com lojinha embaixo."),
+            new Bundled("kogtyv_sobrado_europeu_1", "Sobrado Europeu", "Europeia", "kogtyv (MIT)", "Sobrado de pedra com telhado colorido (feito para ficar em fila)."),
+            new Bundled("kogtyv_sobrado_europeu_2", "Sobrado Europeu II", "Europeia", "kogtyv (MIT)", "Sobrado de pedra com telhado colorido (feito para ficar em fila)."),
+            new Bundled("kogtyv_casa_de_esquina_1", "Casa de Esquina", "Europeia", "kogtyv (MIT)", "Casarão europeu de esquina, com vários cômodos."),
+            new Bundled("kogtyv_casa_de_esquina_2", "Casa de Esquina II", "Europeia", "kogtyv (MIT)", "Casarão europeu de esquina, com vários cômodos."),
+            new Bundled("kogtyv_casarao_europeu_1", "Casarão Europeu", "Europeia", "kogtyv (MIT)", "Casarão europeu comprido com vários andares."),
+            new Bundled("kogtyv_casarao_europeu_2", "Casarão Europeu II", "Europeia", "kogtyv (MIT)", "Casarão europeu comprido com vários andares.")));
+
+    /** Uma planta pronta para o catálogo. */
+    public static final class Planta {
+        public String id, name, style, credit, about;
+        public boolean local;
+        public StructureTemplate template;
+        public int sx, sy, sz, floorY;
+        /** Blocos (sem ar), em ordem de construção: de baixo para cima. */
+        public List<StructureTemplate.StructureBlockInfo> blocks = List.of();
+        public final Map<Item, Integer> materials = new LinkedHashMap<>();
+        public int price, lot, total;
+        byte[] preview;
+    }
+
+    private static final Map<String, Planta> CACHE = new LinkedHashMap<>();
+    private static final Map<String, Long> FILE_TIME = new HashMap<>();
+
+    public static Path localDir(MinecraftServer server) {
+        String env = System.getenv("BOOMBOX_CASAS_DIR");
+        return env != null ? Path.of(env) : server.getServerDirectory().resolve("boombox").resolve("casas");
+    }
+
+    /** Todas as plantas (as do mod e as da pasta). Carrega na primeira vez (e de novo se um arquivo mudar). */
+    public static synchronized List<Planta> all(ServerLevel sl) {
+        for (Bundled b : BUNDLED) {
+            if (CACHE.containsKey(b.id)) continue;
+            StructureTemplate t = sl.getStructureTemplateManager().get(BoomboxMod.id("casas/" + b.id)).orElse(null);
+            if (t == null) continue;
+            Planta p = build(b.id, b.name, b.style, b.credit, b.about, false, t);
+            CACHE.put(p.id, p);
+        }
+        Path dir = localDir(sl.getServer());
+        try {
+            Files.createDirectories(dir);
+        } catch (Exception ignored) {
+            // sem pasta: só as do mod
+        }
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        try (Stream<Path> files = Files.list(dir)) {
+            for (Path f : files.sorted().toList()) {
+                String fn = f.getFileName().toString();
+                String low = fn.toLowerCase();
+                if (!low.endsWith(".litematic") && !low.endsWith(".nbt")) continue;
+                String id = "local/" + fn;
+                seen.add(id);
+                long mt = Files.getLastModifiedTime(f).toMillis();
+                if (CACHE.containsKey(id) && FILE_TIME.getOrDefault(id, -1L) == mt) continue;
+                try {
+                    StructureTemplate t = new StructureTemplate();
+                    String[] meta = new String[]{"", ""};
+                    CompoundTag tag = low.endsWith(".litematic") ? fromLitematic(NbtIo.readCompressed(f, NbtAccounter.unlimitedHeap()), meta)
+                            : NbtIo.readCompressed(f, NbtAccounter.unlimitedHeap());
+                    int ver = tag.getIntOr("DataVersion", 1343);
+                    tag = DataFixTypes.STRUCTURE.updateToCurrentVersion(sl.getServer().getFixerUpper(), tag, ver);
+                    t.load(sl.registryAccess().lookupOrThrow(Registries.BLOCK), tag);
+                    // 4.0: casa vazia (sem móveis): o pedreiro mobilia (sala, cozinha, quartos)
+                    boolean furnished = false;
+                    var infos = ((StructureTemplateAccessor) t).boombox$palettes();
+                    if (!infos.isEmpty() && Furnisher.needs(infos.get(0).blocks())) {
+                        var add = Furnisher.furnish(infos.get(0).blocks(), t.getSize().getX(), t.getSize().getY(), t.getSize().getZ());
+                        if (!add.isEmpty()) {
+                            CompoundTag t2 = t.save(new CompoundTag());
+                            ListTag pal = t2.getListOrEmpty("palette"), blocks = t2.getListOrEmpty("blocks"), keep = new ListTag();
+                            for (Tag bt : blocks) {
+                                if (!(bt instanceof CompoundTag bc)) continue;
+                                ListTag ps = bc.getListOrEmpty("pos");
+                                BlockPos bp = new BlockPos(ps.getIntOr(0, 0), ps.getIntOr(1, 0), ps.getIntOr(2, 0));
+                                if (!add.containsKey(bp)) keep.add(bc);
+                            }
+                            Map<String, Integer> idx = new HashMap<>();
+                            for (var e : add.entrySet()) {
+                                CompoundTag st = net.minecraft.nbt.NbtUtils.writeBlockState(e.getValue());
+                                Integer k = idx.get(st.toString());
+                                if (k == null) {
+                                    k = pal.size();
+                                    pal.add(st);
+                                    idx.put(st.toString(), k);
+                                }
+                                CompoundTag b = new CompoundTag();
+                                ListTag pos = new ListTag();
+                                pos.add(IntTag.valueOf(e.getKey().getX()));
+                                pos.add(IntTag.valueOf(e.getKey().getY()));
+                                pos.add(IntTag.valueOf(e.getKey().getZ()));
+                                b.put("pos", pos);
+                                b.putInt("state", k);
+                                keep.add(b);
+                            }
+                            t2.put("palette", pal);
+                            t2.put("blocks", keep);
+                            t = new StructureTemplate();
+                            t.load(sl.registryAccess().lookupOrThrow(Registries.BLOCK), t2);
+                            furnished = true;
+                        }
+                    }
+                    String name = prettyName(fn, meta[0]);
+                    String credit = meta[1].isEmpty() ? "arquivo seu" : meta[1];
+                    Planta p = build(id, name, "Sua pasta", credit, "Casa do arquivo " + fn + (meta[1].isEmpty() ? "" : " (de " + meta[1] + ")") + ". Só existe no seu jogo."
+                            + (furnished ? " Veio sem móveis: o pedreiro mobiliou (sala com TV, cozinha e quartos)." : ""), true, t);
+                    CACHE.put(id, p);
+                    FILE_TIME.put(id, mt);
+                } catch (Exception e) {
+                    BoomboxMod.LOGGER.warn("Boombox: não deu para ler a casa {}: {}", fn, e.toString());
+                }
+            }
+        } catch (Exception ignored) {
+            // pasta sumiu
+        }
+        CACHE.keySet().removeIf(k -> k.startsWith("local/") && !seen.contains(k));
+        List<Planta> out = new ArrayList<>(CACHE.values());
+        out.sort(Comparator.comparing((Planta p) -> p.local).thenComparingInt(p -> p.lot).thenComparing(p -> p.name));
+        return out;
+    }
+
+    public static Planta get(ServerLevel sl, String id) {
+        Planta p = CACHE.get(id);
+        if (p == null) {
+            all(sl);
+            p = CACHE.get(id);
+        }
+        return p;
+    }
+
+    private static String prettyName(String fn, String meta) {
+        String n = meta == null ? "" : meta.trim();
+        if (n.isEmpty() || n.equalsIgnoreCase("unnamed") || n.equalsIgnoreCase("schematelizer")) {
+            n = fn.replaceAll("\\.(litematic|nbt)$", "").replaceAll("(?i)-?from-abfielder", "").replaceAll("\\(\\d+\\)", "")
+                    .replace('_', ' ').replace('-', ' ').trim();
+        }
+        if (n.isEmpty()) n = fn;
+        if (n.length() <= 3) n = "Casa " + n.toUpperCase();
+        return Character.toUpperCase(n.charAt(0)) + n.substring(1);
+    }
+
+    // ------------------------------------------------------------ litematic -> molde do jogo
+    /**
+     * Converte um .litematic (Litematica) para o formato de molde do jogo (o mesmo dos arquivos .nbt de estrutura), com
+     * o DataVersion de quando ele foi salvo (o jogo atualiza os blocos antigos sozinho).
+     */
+    public static CompoundTag fromLitematic(CompoundTag lit, String[] meta) {
+        CompoundTag md = lit.getCompoundOrEmpty("Metadata");
+        meta[0] = md.getStringOr("Name", "");
+        meta[1] = md.getStringOr("Author", "");
+        CompoundTag regions = lit.getCompoundOrEmpty("Regions");
+        int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
+        for (String rn : regions.keySet()) {
+            CompoundTag r = regions.getCompoundOrEmpty(rn);
+            int[] p = xyz(r.getCompoundOrEmpty("Position")), s = xyz(r.getCompoundOrEmpty("Size"));
+            for (int a = 0; a < 3; a++) {
+                int lo = p[a] + (s[a] < 0 ? s[a] + 1 : 0), hi = lo + Math.abs(s[a]) - 1;
+                if (a == 0) { minX = Math.min(minX, lo); maxX = Math.max(maxX, hi); }
+                if (a == 1) { minY = Math.min(minY, lo); maxY = Math.max(maxY, hi); }
+                if (a == 2) { minZ = Math.min(minZ, lo); maxZ = Math.max(maxZ, hi); }
+            }
+        }
+        ListTag palette = new ListTag(), blocks = new ListTag();
+        Map<String, Integer> palIndex = new HashMap<>();
+        for (String rn : regions.keySet()) {
+            CompoundTag r = regions.getCompoundOrEmpty(rn);
+            int[] p = xyz(r.getCompoundOrEmpty("Position")), s = xyz(r.getCompoundOrEmpty("Size"));
+            int ox = p[0] + (s[0] < 0 ? s[0] + 1 : 0) - minX, oy = p[1] + (s[1] < 0 ? s[1] + 1 : 0) - minY, oz = p[2] + (s[2] < 0 ? s[2] + 1 : 0) - minZ;
+            int ax = Math.abs(s[0]), ay = Math.abs(s[1]), az = Math.abs(s[2]);
+            ListTag pal = r.getListOrEmpty("BlockStatePalette");
+            int[] map = new int[pal.size()];
+            boolean[] air = new boolean[pal.size()];
+            for (int i = 0; i < pal.size(); i++) {
+                CompoundTag e = pal.getCompoundOrEmpty(i);
+                String key = e.toString();
+                String name = e.getStringOr("Name", "minecraft:air");
+                air[i] = name.equals("minecraft:air") || name.equals("minecraft:cave_air") || name.equals("minecraft:void_air");
+                Integer idx = palIndex.get(key);
+                if (idx == null) {
+                    idx = palette.size();
+                    palette.add(e.copy());
+                    palIndex.put(key, idx);
+                }
+                map[i] = idx;
+            }
+            long[] arr = r.getLongArray("BlockStates").orElse(new long[0]);
+            int bits = Math.max(2, 32 - Integer.numberOfLeadingZeros(Math.max(1, pal.size() - 1)));
+            long mask = (1L << bits) - 1;
+            // entidades de bloco (baú, placa...) por posição
+            Map<Long, CompoundTag> tiles = new HashMap<>();
+            for (Tag t : r.getListOrEmpty("TileEntities")) {
+                if (t instanceof CompoundTag ct) tiles.put(BlockPos.asLong(ct.getIntOr("x", 0), ct.getIntOr("y", 0), ct.getIntOr("z", 0)), ct);
+            }
+            long vol = (long) ax * ay * az;
+            for (long i = 0; i < vol; i++) {
+                long bi = i * bits;
+                int li = (int) (bi >> 6), off = (int) (bi & 63);
+                if (li >= arr.length) break;
+                long v = arr[li] >>> off;
+                if (off + bits > 64 && li + 1 < arr.length) v |= arr[li + 1] << (64 - off);
+                int idx = (int) (v & mask);
+                if (idx >= map.length || air[idx]) continue;
+                int x = (int) (i % ax), z = (int) ((i / ax) % az), y = (int) (i / ((long) ax * az));
+                CompoundTag b = new CompoundTag();
+                ListTag pos = new ListTag();
+                pos.add(IntTag.valueOf(x + ox));
+                pos.add(IntTag.valueOf(y + oy));
+                pos.add(IntTag.valueOf(z + oz));
+                b.put("pos", pos);
+                b.putInt("state", map[idx]);
+                CompoundTag te = tiles.get(BlockPos.asLong(x, y, z));
+                if (te != null) {
+                    CompoundTag n = te.copy();
+                    n.remove("x");
+                    n.remove("y");
+                    n.remove("z");
+                    b.put("nbt", n);
+                }
+                blocks.add(b);
+            }
+        }
+        ListTag entities = new ListTag();
+        for (String rn : regions.keySet()) {
+            CompoundTag r = regions.getCompoundOrEmpty(rn);
+            int[] p = xyz(r.getCompoundOrEmpty("Position")), s = xyz(r.getCompoundOrEmpty("Size"));
+            int ox = p[0] + (s[0] < 0 ? s[0] + 1 : 0) - minX, oy = p[1] + (s[1] < 0 ? s[1] + 1 : 0) - minY, oz = p[2] + (s[2] < 0 ? s[2] + 1 : 0) - minZ;
+            for (Tag t : r.getListOrEmpty("Entities")) {
+                if (!(t instanceof CompoundTag e)) continue;
+                String eid = e.getStringOr("id", "");
+                if (eid.isEmpty() || eid.contains("player") || eid.contains("villager") || eid.contains("zombie") || eid.contains("skeleton")) continue;
+                ListTag ps = e.getListOrEmpty("Pos");
+                if (ps.size() < 3) continue;
+                double x = ps.getDoubleOr(0, 0) + ox, y = ps.getDoubleOr(1, 0) + oy, z = ps.getDoubleOr(2, 0) + oz;
+                CompoundTag n = e.copy();
+                n.remove("UUID");
+                CompoundTag en = new CompoundTag();
+                ListTag pos = new ListTag();
+                pos.add(net.minecraft.nbt.DoubleTag.valueOf(x));
+                pos.add(net.minecraft.nbt.DoubleTag.valueOf(y));
+                pos.add(net.minecraft.nbt.DoubleTag.valueOf(z));
+                en.put("pos", pos);
+                ListTag bpos = new ListTag();
+                bpos.add(IntTag.valueOf((int) Math.floor(x)));
+                bpos.add(IntTag.valueOf((int) Math.floor(y)));
+                bpos.add(IntTag.valueOf((int) Math.floor(z)));
+                en.put("blockPos", bpos);
+                en.put("nbt", n);
+                entities.add(en);
+            }
+        }
+        CompoundTag out = new CompoundTag();
+        ListTag size = new ListTag();
+        size.add(IntTag.valueOf(maxX - minX + 1));
+        size.add(IntTag.valueOf(maxY - minY + 1));
+        size.add(IntTag.valueOf(maxZ - minZ + 1));
+        out.put("size", size);
+        out.put("palette", palette);
+        out.put("blocks", blocks);
+        out.put("entities", entities);
+        out.putInt("DataVersion", lit.getIntOr("MinecraftDataVersion", SharedConstants.getCurrentVersion().dataVersion().version()));
+        return out;
+    }
+
+    private static int[] xyz(CompoundTag t) {
+        return new int[]{t.getIntOr("x", 0), t.getIntOr("y", 0), t.getIntOr("z", 0)};
+    }
+
+    // ------------------------------------------------------------ materiais e preço
+    private static Planta build(String id, String name, String style, String credit, String about, boolean local, StructureTemplate t) {
+        Planta p = new Planta();
+        p.id = id;
+        p.name = name;
+        p.style = style;
+        p.credit = credit;
+        p.about = about;
+        p.local = local;
+        p.template = t;
+        var size = t.getSize();
+        p.sx = size.getX();
+        p.sy = size.getY();
+        p.sz = size.getZ();
+        var pals = ((StructureTemplateAccessor) t).boombox$palettes();
+        List<StructureTemplate.StructureBlockInfo> list = new ArrayList<>();
+        if (!pals.isEmpty()) {
+            for (var info : pals.get(0).blocks()) {
+                if (info.state().isAir() || info.state().is(Blocks.STRUCTURE_VOID) || info.state().is(Blocks.JIGSAW)) continue;
+                list.add(info);
+            }
+        }
+        list.sort(Comparator.comparingInt((StructureTemplate.StructureBlockInfo i) -> i.pos().getY()).thenComparingInt(i -> i.pos().getZ()).thenComparingInt(i -> i.pos().getX()));
+        p.blocks = list;
+        p.total = list.size();
+        // piso: a camada mais baixa que cobre pelo menos 1/4 do chão da casa fica no nível do chão
+        int[] perY = new int[Math.max(1, p.sy)];
+        for (var i : list) perY[i.pos().getY()]++;
+        p.floorY = 0;
+        for (int y = 0; y < perY.length; y++) {
+            if (perY[y] >= p.sx * p.sz / 4) { p.floorY = y; break; }
+        }
+        double value = 0;
+        Map<Item, Integer> mats = new HashMap<>();
+        for (var i : list) {
+            Item it = material(i.state());
+            if (it == Items.AIR) continue;
+            int n = i.state().getBlock() instanceof SlabBlock && i.state().hasProperty(SlabBlock.TYPE) && i.state().getValue(SlabBlock.TYPE) == SlabType.DOUBLE ? 2 : 1;
+            mats.merge(it, n, Integer::sum);
+            value += n * value(i.state());
+        }
+        mats.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).forEach(e -> p.materials.put(e.getKey(), e.getValue()));
+        p.lot = Math.max(p.sx, p.sz) + 4;
+        // preço: um pouco pelo tamanho do terreno e o resto pelos blocos (bloco caro custa mais)
+        p.price = Math.max(6, (int) Math.round(4 + p.lot * p.lot / 60.0 + value / 40.0));
+        return p;
+    }
+
+    /** O item que a obra gasta para pôr esse bloco (AIR = não gasta nada: metade de cima de porta, água...). */
+    public static Item material(BlockState s) {
+        Block b = s.getBlock();
+        if (s.isAir() || b instanceof LiquidBlock || s.is(Blocks.FIRE) || s.is(Blocks.SOUL_FIRE) || s.is(Blocks.NETHER_PORTAL) || s.is(Blocks.END_PORTAL)
+                || s.is(Blocks.BUBBLE_COLUMN) || s.is(Blocks.PISTON_HEAD) || s.is(Blocks.MOVING_PISTON) || s.is(Blocks.LIGHT) || s.is(Blocks.BARRIER)) return Items.AIR;
+        if (b instanceof DoorBlock && s.getValue(DoorBlock.HALF) == DoubleBlockHalf.UPPER) return Items.AIR;
+        if (b instanceof DoublePlantBlock && s.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF) && s.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.UPPER) return Items.AIR;
+        if (b instanceof BedBlock && s.getValue(BedBlock.PART) == BedPart.HEAD) return Items.AIR;
+        if (s.is(Blocks.GRASS_BLOCK) || s.is(Blocks.DIRT_PATH) || s.is(Blocks.FARMLAND) || s.is(Blocks.PODZOL) || s.is(Blocks.MYCELIUM)) return Items.DIRT;
+        Item it = b.asItem();
+        return it == null ? Items.AIR : it;
+    }
+
+    /** Quantos itens o bloco gasta (laje dupla = 2). */
+    public static int count(BlockState s) {
+        return s.getBlock() instanceof SlabBlock && s.hasProperty(SlabBlock.TYPE) && s.getValue(SlabBlock.TYPE) == SlabType.DOUBLE ? 2 : 1;
+    }
+
+    /** Quanto o bloco "vale" no preço (bloco comum = 1). */
+    private static double value(BlockState s) {
+        String n = BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath();
+        if (n.contains("netherite")) return 400;
+        if (n.equals("beacon")) return 120;
+        if (n.contains("diamond")) return 90;
+        if (n.equals("emerald_block")) return 70;
+        if (n.contains("gold")) return n.contains("block") ? 45 : 6;
+        if (n.equals("iron_block")) return 25;
+        if (n.contains("amethyst") || n.contains("prismarine") || n.contains("sea_lantern") || n.contains("end_rod")) return 4;
+        if (n.contains("quartz") || n.contains("copper") || n.contains("purpur") || n.contains("lantern") || n.contains("glowstone")) return 3;
+        if (n.contains("concrete") || n.contains("terracotta") || n.contains("glass") || n.contains("wool") || n.contains("bookshelf")) return 1.6;
+        if (n.contains("chest") || n.contains("barrel") || n.contains("bed") || n.contains("furnace") || n.contains("smoker") || n.contains("anvil")) return 5;
+        return 1;
+    }
+
+    // ------------------------------------------------------------ imagem da casa
+    /** Imagem (PNG) da casa vista de cima e de lado (a frente, do sul, à esquerda). */
+    public static synchronized byte[] preview(Planta p) {
+        if (p.preview != null) return p.preview;
+        int W = 240, H = 170;
+        int[] px = new int[W * H];
+        java.util.Arrays.fill(px, 0x00000000);
+        // escala para caber
+        double a = Math.min(W / (double) (p.sx + p.sz + 1), (H - 4) / ((p.sx + p.sz) / 2.0 + p.sy + 1));
+        double minSx = -p.sz * a, minSy = -p.sy * a;
+        double ox = -minSx + (W - (p.sx + p.sz) * a) / 2, oy = -minSy + (H - ((p.sx + p.sz) / 2.0 * a + p.sy * a)) / 2;
+        List<StructureTemplate.StructureBlockInfo> order = new ArrayList<>(p.blocks);
+        order.sort(Comparator.comparingInt((StructureTemplate.StructureBlockInfo i) -> i.pos().getX() + i.pos().getZ()).thenComparingInt(i -> i.pos().getY()));
+        // poucos blocos visíveis por casa enorme: pula os que estão tampados dos três lados
+        java.util.Set<Long> occ = new java.util.HashSet<>();
+        for (var i : p.blocks) occ.add(i.pos().asLong());
+        for (var i : order) {
+            BlockPos q = i.pos();
+            if (occ.contains(q.above().asLong()) && occ.contains(q.south().asLong()) && occ.contains(q.east().asLong())) continue;
+            int c = color(i.state());
+            if (c == 0) continue;
+            int x = q.getX(), y = q.getY(), z = q.getZ();
+            double[][] top = {P(x, y + 1, z, a, ox, oy), P(x + 1, y + 1, z, a, ox, oy), P(x + 1, y + 1, z + 1, a, ox, oy), P(x, y + 1, z + 1, a, ox, oy)};
+            double[][] south = {P(x, y + 1, z + 1, a, ox, oy), P(x + 1, y + 1, z + 1, a, ox, oy), P(x + 1, y, z + 1, a, ox, oy), P(x, y, z + 1, a, ox, oy)};
+            double[][] east = {P(x + 1, y + 1, z, a, ox, oy), P(x + 1, y + 1, z + 1, a, ox, oy), P(x + 1, y, z + 1, a, ox, oy), P(x + 1, y, z, a, ox, oy)};
+            if (!occ.contains(q.south().asLong())) quad(px, W, H, south, shade(c, 0.78));
+            if (!occ.contains(q.east().asLong())) quad(px, W, H, east, shade(c, 0.62));
+            if (!occ.contains(q.above().asLong())) quad(px, W, H, top, c);
+        }
+        try {
+            var img = new java.awt.image.BufferedImage(W, H, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+            img.setRGB(0, 0, W, H, px, 0, W);
+            ByteArrayOutputStream bo = new ByteArrayOutputStream();
+            javax.imageio.ImageIO.write(img, "png", bo);
+            p.preview = bo.toByteArray();
+        } catch (Exception e) {
+            p.preview = new byte[0];
+        }
+        return p.preview;
+    }
+
+    private static double[] P(double x, double y, double z, double a, double ox, double oy) {
+        return new double[]{(x - z) * a + ox, (x + z) * a / 2 - y * a + oy};
+    }
+
+    private static int color(BlockState s) {
+        if (s.getBlock() instanceof LiquidBlock) return 0xFF3F76E4;
+        String n = BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath();
+        if (n.contains("glass")) return 0xFFB8DCEC;
+        int c = s.getMapColor(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).col;
+        if (c == 0) return n.contains("torch") || n.contains("lantern") ? 0xFFFFD060 : 0;
+        return 0xFF000000 | c;
+    }
+
+    private static int shade(int c, double k) {
+        int r = (int) (((c >> 16) & 255) * k), g = (int) (((c >> 8) & 255) * k), b = (int) ((c & 255) * k);
+        return 0xFF000000 | r << 16 | g << 8 | b;
+    }
+
+    /** Pinta um quadrilátero convexo (varredura por linha). */
+    private static void quad(int[] px, int W, int H, double[][] q, int color) {
+        double minY = Double.MAX_VALUE, maxY = -Double.MAX_VALUE;
+        for (double[] v : q) { minY = Math.min(minY, v[1]); maxY = Math.max(maxY, v[1]); }
+        int y0 = Math.max(0, (int) Math.floor(minY)), y1 = Math.min(H - 1, (int) Math.ceil(maxY));
+        for (int y = y0; y <= y1; y++) {
+            double yc = y + 0.5, xl = Double.MAX_VALUE, xr = -Double.MAX_VALUE;
+            for (int k = 0; k < 4; k++) {
+                double[] a = q[k], b = q[(k + 1) % 4];
+                if ((a[1] <= yc && b[1] > yc) || (b[1] <= yc && a[1] > yc)) {
+                    double x = a[0] + (yc - a[1]) / (b[1] - a[1]) * (b[0] - a[0]);
+                    xl = Math.min(xl, x);
+                    xr = Math.max(xr, x);
+                }
+            }
+            if (xl > xr) continue;
+            int xa = Math.max(0, (int) Math.round(xl)), xb = Math.min(W - 1, (int) Math.round(xr));
+            for (int x = xa; x <= xb; x++) px[y * W + x] = color;
+        }
+    }
+
+    /** Lista de materiais em texto ("12 Tábuas de carvalho, ..."), os n primeiros. */
+    public static String materialsText(Planta p, int n) {
+        StringBuilder sb = new StringBuilder();
+        int k = 0;
+        for (var e : p.materials.entrySet()) {
+            if (k++ >= n) break;
+            if (sb.length() > 0) sb.append(", ");
+            sb.append(e.getValue()).append(" ").append(e.getKey().getName(e.getKey().getDefaultInstance()).getString());
+        }
+        if (p.materials.size() > n) sb.append(" e mais ").append(p.materials.size() - n).append(" tipos");
+        return sb.toString();
+    }
+}

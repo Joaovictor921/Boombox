@@ -111,5 +111,20 @@
   "block.boombox.quadro_ranking": "Ranking Board",
   "item.boombox.mapa_vila": "Village Map",
   "item.boombox.medalha_craque": "Man of the Match Medal",
-  "block.boombox.chinelo": "Flip-Flop"
+  "block.boombox.chinelo": "Flip-Flop",
+  "block.boombox.tv_pequena": "Small TV",
+  "block.boombox.tv_media": "Medium TV",
+  "block.boombox.tv_grande": "Large TV",
+  "block.boombox.painel_tv": "TV Panel",
+  "item.boombox.controle_remoto": "Remote Control",
+  "block.boombox.mesa_jantar": "Dining Table",
+  "block.boombox.mesa_jantar_branca": "White Dining Table",
+  "block.boombox.cadeira_jantar": "Dining Chair",
+  "block.boombox.cadeira_jantar_branca": "White Dining Chair",
+  "block.boombox.sofa_cinza": "Gray Sofa",
+  "block.boombox.sofa_branco": "White Sofa",
+  "block.boombox.sofa_marrom": "Brown Sofa",
+  "block.boombox.sofa_azul": "Blue Sofa",
+  "block.boombox.sofa_vermelho": "Red Sofa",
+  "block.boombox.sofa_verde": "Green Sofa"
 }

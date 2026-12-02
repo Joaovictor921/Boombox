@@ -12,7 +12,11 @@ public enum SpeakerType {
     BOOMBOX(48, 1.0f, 15, 7.5f, 13.5f),
     PARTY_SMALL(64, 1.4f, 9, 7, 13.5f),
     PARTY_MEDIUM(96, 1.9f, 12, 10, 21.5f),
-    PARTY_LARGE(128, 2.5f, 15, 12, 24);
+    PARTY_LARGE(128, 2.5f, 15, 12, 24),
+    // 4.0: TVs (tela com o vídeo do YouTube e o som); a largura é a da tela
+    TV_SMALL(32, 0.8f, 24, 6, 16),
+    TV_MEDIUM(48, 1.1f, 40, 6, 25),
+    TV_LARGE(64, 1.4f, 56, 6, 34);
 
     /** Distância (blocos) até onde o som é ouvido: quanto maior a caixa, mais longe. */
     public final double hearDistance;
@@ -32,12 +36,29 @@ public enum SpeakerType {
     public String id() {
         return switch (this) {
             case BOOMBOX -> "boombox";
+            case TV_SMALL -> "tv_pequena";
+            case TV_MEDIUM -> "tv_media";
+            case TV_LARGE -> "tv_grande";
             default -> "party_speaker_" + name().substring(6).toLowerCase(Locale.ROOT);
         };
     }
 
     public boolean isParty() {
-        return this != BOOMBOX;
+        return this == PARTY_SMALL || this == PARTY_MEDIUM || this == PARTY_LARGE;
+    }
+
+    /** 4.0: TV (caixa com tela). */
+    public boolean isTv() {
+        return this == TV_SMALL || this == TV_MEDIUM || this == TV_LARGE;
+    }
+
+    /** Largura e altura da tela da TV (pixels; 16 = 1 bloco). */
+    public float screenWidth() {
+        return width - 2;
+    }
+
+    public float screenHeight() {
+        return screenWidth() * 9f / 16f;
     }
 
     public static SpeakerType byOrdinal(int i) {

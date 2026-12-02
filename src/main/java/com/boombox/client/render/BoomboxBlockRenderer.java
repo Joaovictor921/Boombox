@@ -22,6 +22,7 @@ public class BoomboxBlockRenderer implements BlockEntityRenderer<BoomboxBlockEnt
     public static class State extends BlockEntityRenderState {
         public Direction facing = Direction.NORTH;
         public SpeakerType type = SpeakerType.BOOMBOX;
+        public net.minecraft.resources.Identifier video;
         public float bass;
         public float treble;
         public SpeakerSettings settings = SpeakerSettings.DEFAULT;
@@ -50,6 +51,12 @@ public class BoomboxBlockRenderer implements BlockEntityRenderer<BoomboxBlockEnt
         state.facing = bs.hasProperty(BoomboxBlock.FACING) ? bs.getValue(BoomboxBlock.FACING) : Direction.NORTH;
         state.type = bs.getBlock() instanceof BoomboxBlock b ? b.type() : SpeakerType.BOOMBOX;
         state.settings = be.settings();
+        // 4.0: TV: o quadro do vídeo que está tocando nela
+        state.video = null;
+        if (state.type.isTv() && be.getLevel() != null) {
+            var st = com.boombox.client.ClientBoomboxManager.getBlock(net.minecraft.client.Minecraft.getInstance(), be.getBlockPos());
+            if (st != null && cameraPos.distanceToSqr(Vec3.atCenterOf(be.getBlockPos())) < 64 * 64) state.video = com.boombox.client.VideoManager.frameFor(st);
+        }
         if (be.getLevel() != null) {
             ClientBoomboxManager.levelsForBlock(be.getLevel().dimension().identifier().toString(), be.getBlockPos(), levels);
             state.bass = levels[0];
@@ -65,6 +72,7 @@ public class BoomboxBlockRenderer implements BlockEntityRenderer<BoomboxBlockEnt
         poseStack.translate(-0.5f, 0f, -0.5f);
         SpeakerRendering.submit(state.type, poseStack, collector, state.lightCoords, OverlayTexture.NO_OVERLAY,
                 state.bass, state.treble, state.settings);
+        if (state.type.isTv() && state.video != null) TvGeometry.video(state.type, state.video, poseStack, collector);
         poseStack.popPose();
     }
 }

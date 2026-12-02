@@ -615,7 +615,9 @@ public final class ServerBoomboxManager {
         }
         BlockPos pos = target.pos();
         Vec3 center = new Vec3(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
-        if (player.position().distanceToSqr(center) > MAX_USE_DISTANCE_SQ) return null;
+        // 4.0: com o controle remoto pareado, o menu da TV funciona de longe
+        if (player.position().distanceToSqr(center) > MAX_USE_DISTANCE_SQ
+                && !(com.boombox.bar.Blocks40.remoteFor(player, pos) && player.position().distanceToSqr(center) < com.boombox.bar.Blocks40.REMOTE_RANGE * com.boombox.bar.Blocks40.REMOTE_RANGE)) return null;
         if (!(player.level().getBlockEntity(pos) instanceof BoomboxBlockEntity be)) return null;
         return blockHolder(player.level(), pos, be);
     }
@@ -851,6 +853,28 @@ public final class ServerBoomboxManager {
         }
         syncGroup(level, g);
         return found.size() - 1;
+    }
+
+    /**
+     * 4.0: liga uma caixa na TV (controle remoto): as duas entram no mesmo grupo e tocam o que a TV está tocando.
+     */
+    public static boolean linkPair(ServerLevel level, BlockPos tv, BlockPos other, UUID who) {
+        BoomboxBlockEntity a = loadedSpeaker(level, tv), b = loadedSpeaker(level, other);
+        if (a == null || b == null || !a.settings().canControl(who) || !b.settings().canControl(who)) return false;
+        if (Math.abs(tv.getX() - other.getX()) > SYNC_RADIUS_BLOCKS || Math.abs(tv.getZ() - other.getZ()) > SYNC_RADIUS_BLOCKS) return false;
+        Group g = GROUPS.get(Payloads.blockKey(dim(level), tv));
+        if (g == null) {
+            g = new Group(dim(level), ConcurrentHashMap.newKeySet());
+            g.members().add(tv.immutable());
+            GROUPS.put(Payloads.blockKey(dim(level), tv), g);
+        }
+        Group old = GROUPS.get(Payloads.blockKey(dim(level), other));
+        if (old != null && old != g) unlink(level, other);
+        g.members().add(other.immutable());
+        GROUPS.put(Payloads.blockKey(dim(level), other), g);
+        b.setSong(a.song());
+        syncGroup(level, g);
+        return true;
     }
 
     /** Tira a caixa do grupo (ela continua tocando, mas sozinha). */

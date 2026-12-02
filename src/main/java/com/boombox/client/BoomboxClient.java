@@ -31,6 +31,7 @@ public class BoomboxClient implements ClientModInitializer {
         BlockEntityRendererRegistry.register(ModBlocks.BOOMBOX_BE, BoomboxBlockRenderer::new);
         BlockEntityRendererRegistry.register(ModBlocks.RAVE_LED_BE, com.boombox.client.render.RaveLedRenderer::new);
         BlockEntityRendererRegistry.register(ModBlocks.RAVE_SCREEN_BE, com.boombox.client.render.RaveScreenRenderer::new);
+        BlockEntityRendererRegistry.register(com.boombox.bar.Blocks40.PAINEL_BE, com.boombox.client.render.PainelRenderer::new); // 4.0: painel de TV
         BlockEntityRendererRegistry.register(ModBlocks.DISCO_BALL_BE, com.boombox.client.render.DiscoBallRenderer::new);
         com.boombox.SmokeMachineBlock.clientTicker = SmokeMachines::tick;
         BarClient.register();

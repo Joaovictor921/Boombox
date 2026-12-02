@@ -22,6 +22,39 @@ Uma boombox que toca músicas para todo mundo por perto, sincronizadas em tempo 
   - **Volume** (0–100%): vale para todos que estão ouvindo essa boombox.
 - O som é 3D: vem da boombox e diminui até sumir a ~48 blocos. Também segue o controle **Jukebox/Discos** das opções de som.
 
+## Novidades da 4.0.0
+
+### Casa própria refeita
+- **Catálogo novo do pedreiro**: lista das casas (com filtro por estilo) e, do lado, a **imagem de como a casa fica**,
+  o tamanho, quantos blocos tem, o preço e a lista de materiais.
+- **Dois jeitos de construir**:
+  - **Pedreiro constrói**: você paga a mão de obra em esmeraldas e põe os **materiais exatos** da casa no barril
+    "Depósito da Obra" que aparece no canto do terreno. O pedreiro limpa o terreno e levanta a casa bloco a bloco,
+    gastando o que está no depósito; se faltar algo, a obra para e ele avisa o que falta.
+  - **Eu construo**: você paga só o projeto (bem mais barato) e aparecem **blocos-guia** brilhando, uma camada por
+    vez, mostrando o bloco de cada lugar (como o Litematica). Pôs o bloco certo, o guia some.
+- **Preço de cada casa** sai do tamanho e dos blocos dela (bloco caro, como quartzo, cobre ou ouro, custa mais).
+- **Terreno em qualquer lugar**: não precisa mais ser perto da vila; serve qualquer lugar onde a casa caiba (sem água,
+  sem morro alto e sem pegar em outra casa ou construção da vila).
+- **24 casas no mod**: dez casas do Boombox, todas com móveis (Casinha de Praia, Casa Tropical, Casa Colonial,
+  Sobrado de Tijolinho, Chalé de Madeira, Casa de Pedra, Casa Minimalista, Casa Moderna, Casa de Fazenda e Mansão) e
+  catorze casas do pacote kogtyv (persas, europeias e do deserto, licença MIT).
+- **Suas casas do Litematica**: ponha arquivos `.litematic` (ou `.nbt`) na pasta `boombox/casas` da instância e
+  elas aparecem no catálogo, com imagem, preço, materiais e blocos-guia. Ficam só no seu jogo. Casa que vem vazia
+  (sem móveis) o pedreiro mobilia sozinho: sala com sofá e TV, cozinha com mesa de jantar e quartos com cama.
+- **Vila que cresce**: todo dia do jogo a vila ganha um aldeão novo e, de vez em quando, o pedreiro levanta uma casa
+  nova para a família que chegou (até 12 casas novas por vila).
+
+### TVs e móveis
+- **TV pequena, média e grande** (itens separados, como as caixas): tocam vídeo do YouTube na tela com o som, pelo
+  mesmo menu das caixas. Dá para sincronizar com as caixas de som.
+- **Painel de TV**: cada bloco é um pedaço da tela. Monte vários painéis lado a lado na parede e eles viram uma tela
+  só, do tamanho que você quiser (mostra o vídeo da TV ou caixa tocando mais perto).
+- **Controle remoto**: clique numa TV para parear; depois clique no ar para abrir o menu dela de longe (até 48
+  blocos). Agachado, clique numa caixa de som para ligar ela na TV (as duas tocam juntas).
+- **Sofá** em seis cores (emenda com o do lado e ganha braço nas pontas), **mesa de jantar** e **cadeira de jantar**
+  (madeira escura e branca). Dá para sentar no sofá e na cadeira.
+
 ## Novidades da 3.10.0
 
 - **Cartões amarelo e vermelho**: o juiz mostra cartão para quem faz falta (o infrator de verdade, aldeão ou pessoa).
@@ -43,10 +76,10 @@ Uma boombox que toca músicas para todo mundo por perto, sincronizadas em tempo 
 
 ### Créditos das casas
 
-As casas persas, europeias e do deserto vêm do pacote
+As casas persas, europeias e do deserto (as "kogtyv" do catálogo) vêm do pacote
 [kogtyv - Towny and Village](https://modrinth.com/datapack/kogtyv-tav), de kogtyv, sob a licença MIT
 (Copyright (c) 2023 - 2026 kogtyv). O texto da licença vai junto no mod, em
-`data/boombox/structure/kogtyv/LICENSE_kogtyv.txt`.
+`data/boombox/structure/casas/LICENSE_kogtyv.txt`.
 
 ## Novidades da 3.9.2
 

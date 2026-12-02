@@ -1,0 +1,64 @@
+{
+  "variants": {
+    "facing=north,part=single": {
+      "model": "boombox:block/sofa_vermelho_single"
+    },
+    "facing=east,part=single": {
+      "model": "boombox:block/sofa_vermelho_single",
+      "y": 90
+    },
+    "facing=south,part=single": {
+      "model": "boombox:block/sofa_vermelho_single",
+      "y": 180
+    },
+    "facing=west,part=single": {
+      "model": "boombox:block/sofa_vermelho_single",
+      "y": 270
+    },
+    "facing=north,part=left": {
+      "model": "boombox:block/sofa_vermelho_left"
+    },
+    "facing=east,part=left": {
+      "model": "boombox:block/sofa_vermelho_left",
+      "y": 90
+    },
+    "facing=south,part=left": {
+      "model": "boombox:block/sofa_vermelho_left",
+      "y": 180
+    },
+    "facing=west,part=left": {
+      "model": "boombox:block/sofa_vermelho_left",
+      "y": 270
+    },
+    "facing=north,part=middle": {
+      "model": "boombox:block/sofa_vermelho_middle"
+    },
+    "facing=east,part=middle": {
+      "model": "boombox:block/sofa_vermelho_middle",
+      "y": 90
+    },
+    "facing=south,part=middle": {
+      "model": "boombox:block/sofa_vermelho_middle",
+      "y": 180
+    },
+    "facing=west,part=middle": {
+      "model": "boombox:block/sofa_vermelho_middle",
+      "y": 270
+    },
+    "facing=north,part=right": {
+      "model": "boombox:block/sofa_vermelho_right"
+    },
+    "facing=east,part=right": {
+      "model": "boombox:block/sofa_vermelho_right",
+      "y": 90
+    },
+    "facing=south,part=right": {
+      "model": "boombox:block/sofa_vermelho_right",
+      "y": 180
+    },
+    "facing=west,part=right": {
+      "model": "boombox:block/sofa_vermelho_right",
+      "y": 270
+    }
+  }
+}

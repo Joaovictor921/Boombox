@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BGB",
+    "BRB",
+    " I "
+  ],
+  "key": {
+    "B": "minecraft:black_concrete",
+    "G": "minecraft:black_stained_glass",
+    "R": "minecraft:redstone",
+    "I": "minecraft:iron_ingot"
+  },
+  "result": {
+    "id": "boombox:tv_pequena",
+    "count": 1
+  }
+}
