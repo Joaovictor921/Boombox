@@ -4,6 +4,7 @@ import com.boombox.BoomboxMod;
 import com.boombox.mixin.StructureTemplateAccessor;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -93,6 +94,8 @@ public final class Plantas {
         public int price, lot, total;
         /** Quantos móveis o pedreiro pôs (casa que veio vazia); 0 = já veio mobiliada. */
         public int furnishedPieces;
+        /** Teste: onde o pedreiro mobiliou (posição no molde e para onde a frente do móvel olha). */
+        public final List<Object[]> spots = new ArrayList<>();
         byte[] preview;
     }
 
@@ -104,8 +107,11 @@ public final class Plantas {
         return env != null ? Path.of(env) : com.boombox.BoomboxMod.dataDir(server.getServerDirectory(), "boombox", "resenhacraft").resolve("casas");
     }
 
+    static final List<Object[]> LAST_SPOTS = new ArrayList<>();
+
     /** Casa sem móveis: devolve o molde com a mobília do pedreiro (sala, cozinha, quartos). added[0] = quantos blocos pôs. */
     static StructureTemplate furnishIfEmpty(ServerLevel sl, StructureTemplate t, int[] added) {
+        if (System.getenv("BOOMBOX_NO_FURNISH") != null) return t; // teste: ver as casas como vieram
         var infos = ((StructureTemplateAccessor) t).boombox$palettes();
         if (infos.isEmpty() || !Furnisher.needs(infos.get(0).blocks())) return t;
         var add = Furnisher.furnish(infos.get(0).blocks(), t.getSize().getX(), t.getSize().getY(), t.getSize().getZ());
@@ -141,6 +147,17 @@ public final class Plantas {
         StructureTemplate nt = new StructureTemplate();
         nt.load(sl.registryAccess().lookupOrThrow(Registries.BLOCK), t2);
         added[0] = add.size();
+        LAST_SPOTS.clear();
+        for (var e : add.entrySet()) {
+            BlockState st = e.getValue();
+            Direction front = null;
+            if (st.getBlock() instanceof net.minecraft.world.level.block.BedBlock && st.getValue(net.minecraft.world.level.block.BedBlock.PART) == net.minecraft.world.level.block.state.properties.BedPart.HEAD)
+                front = st.getValue(net.minecraft.world.level.block.BedBlock.FACING).getOpposite();
+            else if (st.is(Blocks.SMOKER)) front = st.getValue(net.minecraft.world.level.block.SmokerBlock.FACING);
+            else if (st.is(Blocks.CHISELED_BOOKSHELF)) front = st.getValue(net.minecraft.world.level.block.ChiseledBookShelfBlock.FACING);
+            else if (st.getBlock() instanceof com.boombox.BoomboxBlock && st.hasProperty(com.boombox.BoomboxBlock.FACING)) front = st.getValue(com.boombox.BoomboxBlock.FACING);
+            if (front != null && LAST_SPOTS.size() < 6) LAST_SPOTS.add(new Object[]{e.getKey(), front});
+        }
         return nt;
     }
 
@@ -155,6 +172,7 @@ public final class Plantas {
             if (!b.credit.equals("Boombox")) t = furnishIfEmpty(sl, t, added);
             Planta p = build(b.id, b.name, b.style, b.credit, b.about + (added[0] > 0 ? " Mobiliada pelo pedreiro." : ""), false, t);
             p.furnishedPieces = added[0];
+            if (added[0] > 0) p.spots.addAll(LAST_SPOTS);
             CACHE.put(p.id, p);
         }
         Path dir = localDir(sl.getServer());
@@ -190,6 +208,7 @@ public final class Plantas {
                     Planta p = build(id, name, "Sua pasta", credit, "Casa do arquivo " + fn + (meta[1].isEmpty() ? "" : " (de " + meta[1] + ")") + ". Só existe no seu jogo."
                             + (furnished ? " Veio sem móveis: o pedreiro mobiliou (sala com TV, cozinha e quartos)." : ""), true, t);
                     p.furnishedPieces = added[0];
+                    if (added[0] > 0) p.spots.addAll(LAST_SPOTS);
                     CACHE.put(id, p);
                     FILE_TIME.put(id, mt);
                 } catch (Exception e) {

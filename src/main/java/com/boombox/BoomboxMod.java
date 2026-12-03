@@ -59,6 +59,7 @@ public class BoomboxMod implements ModInitializer {
         com.boombox.server.Features38.register(); // 3.8: mapa da vila, liga, apostas e ranking
         com.boombox.bar.Blocks39.init(); // 3.9: medalha de craque e chinelo
         com.boombox.bar.Blocks40.init(); // 4.0: móveis, painel de TV e controle remoto
+        com.boombox.village.CasaItems.init(); // 4.1: ovo do pedreiro e Livro de Casas
         // 3.10: planta da casa própria: clique no chão marca o terreno (e o segundo clique começa a obra)
         net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.register((player, world, hand, hit) -> {
             if (hand != net.minecraft.world.InteractionHand.MAIN_HAND || com.boombox.village.Casas.plantaModel(player.getItemInHand(hand)) == null) {

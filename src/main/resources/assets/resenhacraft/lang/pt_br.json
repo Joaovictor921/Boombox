@@ -126,5 +126,7 @@
   "block.resenhacraft.sofa_marrom": "Sofá Marrom",
   "block.resenhacraft.sofa_azul": "Sofá Azul",
   "block.resenhacraft.sofa_vermelho": "Sofá Vermelho",
-  "block.resenhacraft.sofa_verde": "Sofá Verde"
+  "block.resenhacraft.sofa_verde": "Sofá Verde",
+  "item.resenhacraft.pedreiro_spawn_egg": "Ovo do Pedreiro",
+  "item.resenhacraft.livro_casas": "Livro de Casas"
 }

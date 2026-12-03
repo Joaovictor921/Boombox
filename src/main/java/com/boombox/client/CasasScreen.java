@@ -23,12 +23,12 @@ import java.util.Map;
  * tamanho, preço, materiais e os dois jeitos de construir (o pedreiro constrói ou você constrói com os blocos-guia).
  */
 public class CasasScreen extends Screen {
-    private record Item(String id, String name, String style, String credit, int lot, int price, int selfPrice, int blocks, String size, String mats, String about) {}
+    private record Item(String id, String name, String style, String credit, int lot, int price, int selfPrice, int blocks, String size, String mats, String about, int fee) {}
 
     private final List<Item> items = new ArrayList<>();
     private final List<String> styles = new ArrayList<>();
     private int emeralds;
-    private boolean creative;
+    private boolean creative, book;
     private int styleIdx = -1, scroll, selected;
     private static final int ROWS = 10;
     /** Imagens já recebidas (id da casa → textura). */
@@ -43,6 +43,7 @@ public class CasasScreen extends Screen {
             String[] h = lines[0].split("\t");
             emeralds = Integer.parseInt(h[0].trim());
             creative = h.length > 1 && h[1].trim().equals("1");
+            book = h.length > 2 && h[2].trim().equals("1");
         } catch (RuntimeException ignored) {
             emeralds = 0;
         }
@@ -50,7 +51,7 @@ public class CasasScreen extends Screen {
             String[] f = lines[i].split("\t", -1);
             if (f.length < 11) continue;
             try {
-                items.add(new Item(f[0], f[1], f[2], f[3], Integer.parseInt(f[4]), Integer.parseInt(f[5]), Integer.parseInt(f[6]), Integer.parseInt(f[7]), f[8], f[9], f[10]));
+                items.add(new Item(f[0], f[1], f[2], f[3], Integer.parseInt(f[4]), Integer.parseInt(f[5]), Integer.parseInt(f[6]), Integer.parseInt(f[7]), f[8], f[9], f[10], f.length > 11 ? Integer.parseInt(f[11].trim()) : 0));
                 if (!styles.contains(f[2])) styles.add(f[2]);
             } catch (RuntimeException ignored) {
                 // linha estragada
@@ -125,12 +126,13 @@ public class CasasScreen extends Screen {
         if (cur != null) {
             if (!PREVIEWS.containsKey(cur.id) && ASKED.add(cur.id)) Client38.send(Casas.A_CASA_PREVIEW, cur.id);
             boolean canP = creative || emeralds >= cur.price, canS = creative || emeralds >= cur.selfPrice;
-            Button bp = Button.builder(Component.literal((canP ? "§a" : "§7") + "⚒ Pedreiro (" + cur.price + " esm.)"), b -> {
+            Button bp = Button.builder(Component.literal((canP ? "§a" : "§7") + "⚒ Pedreiro (" + cur.price + (cur.fee > 0 ? " c/ taxa)" : " esm.)")), b -> {
                 Client38.send(Casas.A_CASA_BUY, cur.id + "\t0");
                 onClose();
             }).bounds(L + 164, T + 196, 128, 18).build();
             bp.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
-                    "Você paga a mão de obra e põe os materiais no barril \"Depósito da Obra\". O pedreiro limpa o terreno e levanta a casa.")));
+                    "Você paga a mão de obra e põe os materiais no barril \"Depósito da Obra\". O pedreiro limpa o terreno e levanta a casa."
+                            + (cur.fee > 0 ? " Pelo livro ele cobra " + cur.fee + " esmeraldas de taxa para ir até você; falando com ele na vila não tem taxa." : ""))));
             addRenderableWidget(bp);
             Button bs = Button.builder(Component.literal((canS ? "§b" : "§7") + "▣ Eu construo (" + cur.selfPrice + ")"), b -> {
                 Client38.send(Casas.A_CASA_BUY, cur.id + "\t1");
@@ -168,14 +170,14 @@ public class CasasScreen extends Screen {
             }
         }
         super.extractRenderState(g, mouseX, mouseY, partialTick);
-        g.centeredText(font, "§6§l⌂ Casa própria §r§7— " + Casas.PEDREIRO_NAME + "  •  §aVocê tem " + (creative ? "∞ (criativo)" : emeralds + " esmeraldas"), width / 2, T - 2, 0xFFFFFFFF);
+        g.centeredText(font, (book ? "§6§l📖 Livro de Casas §r§7— você constrói" : "§6§l⌂ Casa própria §r§7— " + Casas.PEDREIRO_NAME) + "  •  §aVocê tem " + (creative ? "∞ (criativo)" : emeralds + " esmeraldas"), width / 2, T - 2, 0xFFFFFFFF);
         if (cur == null) {
             g.text(font, "§7Nenhuma casa nesse estilo.", L + 166, T + 130, 0xFFFFFFFF, false);
             return;
         }
         int y = T + 124;
         g.text(font, "§e§l" + cur.name + " §r§7(" + cur.style + ")", L + 164, y, 0xFFFFFFFF, false);
-        g.text(font, "§fTamanho " + cur.size + " (o terreno é esse) • " + cur.blocks + " blocos", L + 164, y + 11, 0xFFFFFFFF, false);
+        g.text(font, "§fTamanho " + cur.size + " • " + cur.blocks + " blocos", L + 164, y + 11, 0xFFFFFFFF, false);
         g.text(font, "§7Feita por: " + cur.credit, L + 164, y + 22, 0xFFFFFFFF, false);
         int ly = y + 34;
         for (String line : wrap("§f" + cur.about, 262)) { g.text(font, line, L + 164, ly, 0xFFFFFFFF, false); ly += 10; }

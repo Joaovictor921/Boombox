@@ -199,6 +199,10 @@ public class BoomboxVisualTest implements FabricClientGameTest {
             v40(ctx);
             return;
         }
+        if ("natural".equals(System.getenv("BOOMBOX_QUICK"))) {
+            natural(ctx);
+            return;
+        }
         if ("obra".equals(System.getenv("BOOMBOX_QUICK"))) {
             obra310(ctx);
             return;
@@ -222,6 +226,18 @@ public class BoomboxVisualTest implements FabricClientGameTest {
             }
             if ("v310".equals(System.getenv("BOOMBOX_QUICK"))) {
                 v310(ctx, server);
+                return;
+            }
+            if ("livro".equals(System.getenv("BOOMBOX_QUICK"))) {
+                livro(ctx, server);
+                return;
+            }
+            if ("intshots".equals(System.getenv("BOOMBOX_QUICK"))) {
+                intShots(ctx, server);
+                return;
+            }
+            if ("refint".equals(System.getenv("BOOMBOX_QUICK"))) {
+                refInterior(ctx, server);
                 return;
             }
             if ("interior".equals(System.getenv("BOOMBOX_QUICK"))) {
@@ -2495,6 +2511,259 @@ public class BoomboxVisualTest implements FabricClientGameTest {
             }
         }
         return net.minecraft.world.item.ItemStack.EMPTY;
+    }
+
+    /** Base natural: casa levantada (aterro) e casa encaixada (corte) num mundo normal; chão com as camadas do lugar. */
+    private static void natural(ClientGameTestContext ctx) {
+        try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(st -> st.setSeed("3720")).create()) {
+            TestServerContext server = sp.getServer();
+            server.runCommand("gamerule spawn_monsters false");
+            server.runCommand("time set noon");
+            server.runCommand("weather clear");
+            server.runCommand("gamemode creative @a");
+            ctx.runOnClient(mc -> mc.options.renderDistance().set(12));
+            // acha dois lugares em terra firme (sem água num raio de 24), longe da vila do teste
+            int[][] spots = new int[2][];
+            int[] from = {-690, -510};
+            for (int n = 0; n < 2; n++) {
+                server.runCommand("tp @a " + from[0] + " 130 " + from[1]);
+                ctx.waitTicks(140);
+                final int[] f0 = from.clone();
+                final int[] prev = n == 0 ? null : spots[0];
+                final int nn = n;
+                int[] got = server.computeOnServer(s -> {
+                    var sl = s.overworld();
+                    for (int r = 0; r < 150; r += 8) {
+                        for (int a2 = 0; a2 < Math.max(1, r / 2); a2++) {
+                            double ang = a2 * 2 * Math.PI / Math.max(1, r / 2);
+                            int x = f0[0] + (int) (Math.cos(ang) * r), z = f0[1] + (int) (Math.sin(ang) * r);
+                            if (prev != null && Math.abs(prev[0] - x) + Math.abs(prev[1] - z) < 80) continue;
+                            boolean dry = true;
+                            int lo = 999, hi = -999;
+                            for (int dx = -24; dx <= 24 && dry; dx += 4) for (int dz = -24; dz <= 36 && dry; dz += 4) {
+                                if (!sl.isLoaded(new BlockPos(x + dx, 64, z + dz))) { dry = false; break; }
+                                int y = sl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + dx, z + dz);
+                                if (!sl.getFluidState(new BlockPos(x + dx, y - 1, z + dz)).isEmpty()) dry = false;
+                                lo = Math.min(lo, y); hi = Math.max(hi, y);
+                            }
+                            if (!dry || hi - lo > 16) continue;
+                            int cy = sl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                            if (com.boombox.village.Casas.check(sl, new BlockPos(x, cy, z), 40) != null) continue;
+                            return new int[]{x, z, nn == 0 ? 7 : -6};
+                        }
+                    }
+                    return null;
+                });
+                if (got == null) { System.out.println("[BoomboxTest] natural: sem lugar " + n); return; }
+                spots[n] = got;
+                from = new int[]{got[0] + 110, got[1]};
+            }
+            System.out.println("[BoomboxTest] natural lugares: " + java.util.Arrays.deepToString(spots));
+            String[] ids = {"chale_madeira", "casa_de_pedra"};
+            for (int i = 0; i < 2; i++) {
+                int sx = spots[i][0], sz = spots[i][1], up = spots[i][2];
+                String id = ids[i];
+                server.runCommand("tp @a " + sx + " 120 " + (sz + 30));
+                ctx.waitTicks(100);
+                String r = server.computeOnServer(s -> {
+                    var sl = s.overworld();
+                    var pl = s.getPlayerList().getPlayers().get(0);
+                    int gy = sl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, sx, sz + 12);
+                    BlockPos click;
+                    if (up > 0) {
+                        // pilar: clica no alto dele -> a casa fica 'up' blocos acima do chão
+                        for (int y = gy; y < gy + up; y++) sl.setBlock(new BlockPos(sx, y, sz + 12), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+                        click = new BlockPos(sx, gy + up - 1, sz + 12);
+                    } else {
+                        // buraco: clica no fundo -> a casa fica encaixada abaixo do chão
+                        for (int y = gy + up; y < gy; y++) sl.setBlock(new BlockPos(sx, y, sz + 12), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                        click = new BlockPos(sx, gy + up - 1, sz + 12);
+                    }
+                    com.boombox.village.Casas.buy(pl, id + "\t0");
+                    pl.teleportTo(sl, sx + 0.5, click.getY() + 2, sz + 16.5, java.util.Set.of(), 180f, 30f, true);
+                    pl.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, findPlanta(pl));
+                    com.boombox.village.Casas.useOn(pl, click);
+                    com.boombox.village.Casas.useOn(pl, click);
+                    return "chão=" + gy + " clique=" + click.getY() + " obras: " + com.boombox.village.Casas.obrasInfo(s);
+                });
+                System.out.println("[BoomboxTest] natural " + id + ": " + r);
+            }
+            for (int k = 0; k < 12; k++) {
+                ctx.waitTicks(200);
+                String st = server.computeOnServer(s -> com.boombox.village.Casas.obrasInfo(s));
+                if (!st.contains("fase")) break;
+            }
+            System.out.println("[BoomboxTest] natural fim: " + server.computeOnServer(s -> com.boombox.village.Casas.obrasInfo(s)));
+            // camadas que ele usou e um corte para ver o que tem embaixo
+            String layers = server.computeOnServer(s -> {
+                var sl = s.overworld();
+                StringBuilder sb = new StringBuilder();
+                for (var o : com.boombox.village.Casas.get(s).obras()) {
+                    sb.append(o.plantaId()).append(": ");
+                    BlockPos c = o.origin();
+                    int x = c.getX() - 3, z = c.getZ() - 3;
+                    int top = sl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                    for (int y = top - 1; y > top - 14; y--) sb.append(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(sl.getBlockState(new BlockPos(x, y, z)).getBlock()).getPath()).append(',');
+                    sb.append(" | ");
+                }
+                return sb.toString();
+            });
+            System.out.println("[BoomboxTest] natural camadas: " + layers);
+            for (int i = 0; i < 2; i++) {
+                int sx = spots[i][0], sz = spots[i][1];
+                look(ctx, server, new Vec3(sx - 28.5, 100, sz + 40.5), 215f, 28f);
+                ctx.waitTicks(60);
+                server.computeOnServer(s -> {
+                    var pl = s.getPlayerList().getPlayers().get(0);
+                    int y = s.overworld().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, sx, sz);
+                    pl.teleportTo(s.overworld(), sx - 26.5, y + 16, sz + 34.5, java.util.Set.of(), 215f, 25f, true);
+                    return 1;
+                });
+                ctx.waitTicks(60);
+                ctx.takeScreenshot("natural_" + ids[i]);
+            }
+        }
+    }
+
+    /** Livro de Casas (taxa do pedreiro pelo livro, sem taxa falando com ele) e o ovo do pedreiro. */
+    private static void livro(ClientGameTestContext ctx, TestServerContext server) {
+        server.runCommand("gamemode survival @a");
+        server.runCommand("tp @a 0 -59 0");
+        ctx.waitTicks(40);
+        String r = server.computeOnServer(s -> {
+            var sl = s.overworld();
+            var pl = s.getPlayerList().getPlayers().get(0);
+            var planta = com.boombox.village.Plantas.get(sl, "chale_madeira");
+            StringBuilder sb = new StringBuilder("preço=" + planta.price + " taxa=" + com.boombox.village.Casas.fee(planta));
+            pl.getInventory().clearContent();
+            pl.getInventory().setItem(5, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EMERALD, 64));
+            pl.getInventory().setItem(6, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EMERALD, 64));
+            pl.getInventory().setItem(7, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EMERALD, 64));
+            // pelo livro
+            pl.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(com.boombox.village.CasaItems.LIVRO_CASAS));
+            pl.getMainHandItem().use(sl, pl, net.minecraft.world.InteractionHand.MAIN_HAND);
+            int e0 = com.boombox.WorldStats.countEmeralds(pl);
+            com.boombox.village.Casas.buy(pl, "chale_madeira	0");
+            int e1 = com.boombox.WorldStats.countEmeralds(pl);
+            sb.append(" | livro pedreiro pagou=").append(e0 - e1);
+            com.boombox.village.Casas.buy(pl, "chale_madeira	1");
+            int e2 = com.boombox.WorldStats.countEmeralds(pl);
+            sb.append(" livro eu-construo pagou=").append(e1 - e2);
+            // falando com o pedreiro
+            com.boombox.village.Casas.open(pl);
+            com.boombox.village.Casas.buy(pl, "chale_madeira	0");
+            int e3 = com.boombox.WorldStats.countEmeralds(pl);
+            sb.append(" | direto pedreiro pagou=").append(e2 - e3);
+            // ovo
+            var egg = new net.minecraft.world.item.ItemStack(com.boombox.village.CasaItems.PEDREIRO_EGG);
+            pl.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, egg);
+            var hit = new net.minecraft.world.phys.BlockHitResult(new Vec3(3.5, -60, 3.5), net.minecraft.core.Direction.UP, new BlockPos(3, -61, 3), false);
+            egg.useOn(new net.minecraft.world.item.context.UseOnContext(pl, net.minecraft.world.InteractionHand.MAIN_HAND, hit));
+            int peds = sl.getEntitiesOfClass(com.boombox.entity.Raver.class, new net.minecraft.world.phys.AABB(new BlockPos(3, -60, 3)).inflate(3),
+                    rv -> rv.role() == com.boombox.entity.RaverRoles.PEDREIRO).size();
+            sb.append(" | ovo: pedreiros=").append(peds).append(" ovo gasto=").append(pl.getMainHandItem().isEmpty());
+            return sb.toString();
+        });
+        System.out.println("[BoomboxTest] livro: " + r);
+        look(ctx, server, new Vec3(3.5, -59, 7.5), 180f, 10f);
+        ctx.waitTicks(30);
+        ctx.takeScreenshot("ovo_pedreiro");
+        ctx.runOnClient(mc -> {
+            mc.player.getInventory().setItem(0, new net.minecraft.world.item.ItemStack(com.boombox.village.CasaItems.LIVRO_CASAS));
+            mc.player.getInventory().setItem(1, new net.minecraft.world.item.ItemStack(com.boombox.village.CasaItems.PEDREIRO_EGG));
+        });
+        ctx.waitTicks(10);
+        ctx.takeScreenshot("itens_livro_ovo");
+    }
+
+    /** Fotos dos cômodos que o pedreiro mobiliou (casas que vieram vazias ou com cômodos vazios). */
+    private static void intShots(ClientGameTestContext ctx, TestServerContext server) {
+        server.runCommand("gamemode spectator @a");
+        server.runCommand("time set noon");
+        server.runCommand("effect give @a night_vision infinite 0 true");
+        java.util.List<String> ids = server.computeOnServer(s -> {
+            java.util.List<String> l = new java.util.ArrayList<>();
+            for (var pl : com.boombox.village.Plantas.all(s.overworld())) if (pl.furnishedPieces > 0 && !pl.spots.isEmpty() && pl.sx * pl.sz < 5000) l.add(pl.id);
+            return l;
+        });
+        System.out.println("[BoomboxTest] intshots casas: " + ids);
+        int shot = 0;
+        for (int h = 0; h < ids.size() && shot < 22; h++) {
+            String id = ids.get(h);
+            int bx = h * 120;
+            server.runCommand("tp @a " + bx + " -40 0");
+            ctx.waitTicks(60);
+            java.util.List<double[]> views = server.computeOnServer(s -> {
+                var sl = s.overworld();
+                var pl = com.boombox.village.Plantas.get(sl, id);
+                var box = com.boombox.village.Casas.testBuild(sl, id, new BlockPos(bx, -60, 0), net.minecraft.core.Direction.SOUTH);
+                java.util.List<double[]> v = new java.util.ArrayList<>();
+                BlockPos origin = new BlockPos(box.minX(), box.minY(), box.minZ());
+                for (Object[] sp : pl.spots) {
+                    BlockPos tp = origin.offset((BlockPos) sp[0]);
+                    var front = (net.minecraft.core.Direction) sp[1];
+                    BlockPos eye = tp.relative(front, 3);
+                    float yaw = front.getOpposite().toYRot();
+                    v.add(new double[]{eye.getX() + 0.5, eye.getY() + 0.6, eye.getZ() + 0.5, yaw});
+                }
+                return v;
+            });
+            for (int k = 0; k < views.size() && k < 3; k++) {
+                double[] vw = views.get(k);
+                look(ctx, server, new Vec3(vw[0], vw[1], vw[2]), (float) vw[3], 22f);
+                ctx.waitTicks(25);
+                ctx.takeScreenshot("int_" + h + "_" + k + "_" + id.replaceAll("[^a-zA-Z0-9]", "").substring(0, Math.min(14, id.replaceAll("[^a-zA-Z0-9]", "").length())));
+                shot++;
+            }
+        }
+    }
+
+    /** Estudo: que blocos as casas baixadas usam por dentro (perto do chão dos cômodos) e em que vizinhança. */
+    private static void refInterior(ClientGameTestContext ctx, TestServerContext server) {
+        String rep = server.computeOnServer(s -> {
+            java.util.Map<String, Integer> all = new java.util.TreeMap<>();
+            java.util.Map<String, Integer> pairs = new java.util.HashMap<>();
+            StringBuilder sb = new StringBuilder();
+            for (var pl : com.boombox.village.Plantas.all(s.overworld())) {
+                if (!pl.local) continue;
+                java.util.Map<Long, net.minecraft.world.level.block.state.BlockState> occ = new java.util.HashMap<>();
+                for (var i : pl.blocks) occ.put(i.pos().asLong(), i.state());
+                java.util.Map<String, Integer> mine = new java.util.HashMap<>();
+                for (var i : pl.blocks) {
+                    var st = i.state();
+                    if (st.isCollisionShapeFullBlock(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, BlockPos.ZERO) && !st.hasBlockEntity()) continue;
+                    // dentro de casa: tem telhado em cima (até 8) e chão firme até 3 abaixo
+                    boolean roof = false, floor = false;
+                    for (int k = 1; k <= 8 && !roof; k++) roof = occ.containsKey(i.pos().above(k).asLong());
+                    for (int k = 1; k <= 3 && !floor; k++) {
+                        var b = occ.get(i.pos().below(k).asLong());
+                        floor = b != null && b.isCollisionShapeFullBlock(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
+                    }
+                    if (!roof || !floor) continue;
+                    String n = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(st.getBlock()).getPath()
+                            .replaceAll("^(oak|spruce|birch|jungle|acacia|dark_oak|mangrove|cherry|bamboo|crimson|warped|pale_oak|stone|cobblestone|stone_brick|quartz|smooth_quartz|sandstone|brick|deepslate_tile|polished_andesite|polished_deepslate|blackstone|mud_brick|polished_blackstone|nether_brick|smooth_stone|granite|diorite|andesite|mossy_cobblestone|prismarine|end_stone_brick|cut_copper|tuff|polished_tuff|tuff_brick|resin_brick|white|orange|magenta|light_blue|yellow|lime|pink|gray|light_gray|cyan|purple|blue|brown|green|red|black)_", "*_");
+                    if (n.contains("door") && !n.contains("trapdoor")) continue;
+                    if (n.contains("glass") || n.contains("pane") || n.endsWith("_wall") || n.equals("ladder") || n.contains("vine") || n.contains("leaves")) continue;
+                    String key = n;
+                    if (st.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.HALF)) key += "[" + st.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HALF) + "]";
+                    if (st.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.SLAB_TYPE)) key += "[" + st.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.SLAB_TYPE) + "]";
+                    if (st.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.OPEN)) key += st.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.OPEN) ? "[open]" : "";
+                    mine.merge(key, 1, Integer::sum);
+                    all.merge(key, 1, Integer::sum);
+                    // o que fica em cima / ao lado (para entender a montagem: mesa = cerca + placa, poltrona = escada + alçapão...)
+                    var up = occ.get(i.pos().above().asLong());
+                    if (up != null) {
+                        String u = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(up.getBlock()).getPath().replaceAll("^[a-z]+_(?=(stairs|slab|trapdoor|fence|pressure_plate|button|sign|hanging_sign|planks)$)", "*_");
+                        pairs.merge(n.replaceAll("\\[.*", "") + " + em cima " + u, 1, Integer::sum);
+                    }
+                }
+                sb.append(String.format("%n  %s: %s", pl.name, mine.entrySet().stream().sorted((x, y) -> y.getValue() - x.getValue()).limit(14).map(e -> e.getKey() + "=" + e.getValue()).toList()));
+            }
+            sb.append("\n  TOTAL: ").append(all.entrySet().stream().sorted((x, y) -> y.getValue() - x.getValue()).limit(70).map(e -> e.getKey() + "=" + e.getValue()).toList());
+            sb.append("\n  EMPILHADOS: ").append(pairs.entrySet().stream().filter(e -> !e.getKey().contains("+ em cima air")).sorted((x, y) -> y.getValue() - x.getValue()).limit(60).map(e -> e.getKey() + "=" + e.getValue()).toList());
+            return sb.toString();
+        });
+        System.out.println("[BoomboxTest] refint:" + rep);
     }
 
     /** Revisão: o que cada casa tem por dentro (camas, sofá, TV, mesa, baús...) e quantos móveis o pedreiro pôs. */

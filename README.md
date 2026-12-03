@@ -8,11 +8,11 @@ Cada versão do mod tem os dois arquivos na mesma página de download; escolha o
 
 | Minecraft | Carregador | Arquivo |
 |---|---|---|
-| **26.3** | Fabric Loader 0.19.5+ e Fabric API | `resenhacraft-5.0.0.jar` |
+| **26.3** | Fabric Loader 0.19.5+ e Fabric API | `resenhacraft-5.1.0.jar` |
 | **1.21.1** | NeoForge 21.1 | `resenhacraft-5.0.0+neoforge-1.21.1.jar` |
 
-As duas têm as mesmas coisas. Na de 1.21.1 o fone de ouvido é um capacete sem proteção e os títulos dos quadros não têm
-cor. O código da versão 1.21.1 fica na branch `neoforge-1.21.1`.
+A de 1.21.1 ainda está na 5.0.0 (sem as novidades da 5.1.0) e fica na página da 5.0.0. Nela o fone de ouvido é um
+capacete sem proteção e os títulos dos quadros não têm cor. O código da versão 1.21.1 fica na branch `neoforge-1.21.1`.
 
 ## Instalação
 1. Instale o carregador do seu Minecraft (tabela acima).
@@ -33,6 +33,22 @@ cor. O código da versão 1.21.1 fica na branch `neoforge-1.21.1`.
   - **Parar**.
   - **Volume** (0–100%): vale para todos que estão ouvindo essa boombox.
 - O som é 3D: vem da boombox e diminui até sumir a ~48 blocos. Também segue o controle **Jukebox/Discos** das opções de som.
+
+## Novidades da 5.1.0
+
+- **Móveis no estilo da casa**: o pedreiro monta os móveis como os construtores fazem, com a madeira da própria casa —
+  sofá de escada com braços de alçapão, mesinha de centro com tapete, estante, abajur de pé, bancada de cozinha com fogão,
+  pia e armários em cima, mesa de jantar com toalha e cadeiras, quarto com criados-mudos, guarda-roupa de gavetas e
+  escrivaninha. Casa moderna ganha o sofá, a TV e a mesa do mod. Só cômodo fechado (com parede, janela ou porta em volta)
+  e de chão construído ganha móveis: varanda, quintal e corredor ficam livres.
+- **Chão natural**: o chão que o pedreiro faz embaixo e em volta da casa copia o terreno do lugar (grama e terra, areia e
+  arenito no deserto, terracota nas badlands, neve em cima onde neva) e, mais fundo, pedra com manchas de granito,
+  diorito, andesito e cascalho, deepslate lá embaixo e minérios espalhados como no jogo. O aterro e o corte em volta
+  viram uma encosta suave e arredondada (sem degraus em pirâmide), e na água a casa ganha uma praia que desce para o fundo.
+- **Ovo do Pedreiro**: chama um pedreiro onde você quiser (no criativo, na aba do mod).
+- **Livro de Casas** (livro + tijolo + tábuas): abre o catálogo de qualquer lugar. Pelo livro quem constrói é você
+  (paga só o projeto); dá para chamar o pedreiro, mas ele cobra uma **taxa** para ir até você (mais ou menos um terço do
+  preço). Falando com o pedreiro na vila não tem taxa nenhuma.
 
 ## Novidades da 5.0.0
 

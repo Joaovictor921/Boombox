@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:book",
+    "minecraft:brick",
+    "#minecraft:planks"
+  ],
+  "result": {
+    "id": "resenhacraft:livro_casas",
+    "count": 1
+  }
+}

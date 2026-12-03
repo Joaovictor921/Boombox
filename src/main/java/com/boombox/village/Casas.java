@@ -286,14 +286,28 @@ public class Casas extends SavedData {
     // ------------------------------------------------------------ catálogo
     /** Clique no pedreiro: catálogo. 1ª linha: esmeraldas da pessoa e se está no criativo; depois uma casa por linha. */
     public static void open(ServerPlayer p) {
+        open(p, false);
+    }
+
+    /** Por onde a pessoa abriu o catálogo da última vez (livro = o pedreiro cobra taxa). */
+    private static final Map<UUID, Boolean> VIA_BOOK = new HashMap<>();
+
+    /** 4.1: pelo Livro de Casas o pedreiro cobra a taxa de vir até você; falando com ele na vila, não tem taxa. */
+    public static int fee(Plantas.Planta pl) {
+        return Math.max(3, (int) Math.round(pl.price * 0.35));
+    }
+
+    public static void open(ServerPlayer p, boolean book) {
         ServerLevel sl = (ServerLevel) p.level();
+        VIA_BOOK.put(p.getUUID(), book);
         StringBuilder sb = new StringBuilder();
-        sb.append(WorldStats.countEmeralds(p)).append('\t').append(p.isCreative() ? 1 : 0).append('\n');
+        sb.append(WorldStats.countEmeralds(p)).append('\t').append(p.isCreative() ? 1 : 0).append('\t').append(book ? 1 : 0).append('\n');
         for (Plantas.Planta pl : Plantas.all(sl)) {
+            int fee = book ? fee(pl) : 0;
             sb.append(pl.id).append('\t').append(pl.name).append('\t').append(pl.style).append('\t').append(pl.credit).append('\t')
-                    .append(pl.lot).append('\t').append(pl.price).append('\t').append(selfPrice(pl)).append('\t').append(pl.total).append('\t')
+                    .append(pl.lot).append('\t').append(pl.price + fee).append('\t').append(selfPrice(pl)).append('\t').append(pl.total).append('\t')
                     .append(pl.sx).append(" x ").append(pl.sz).append(" (altura ").append(pl.sy).append(")").append('\t').append(Plantas.materialsText(pl, 6)).append('\t')
-                    .append(pl.about.replace('\t', ' ')).append('\n');
+                    .append(pl.about.replace('\t', ' ')).append('\t').append(fee).append('\n');
         }
         Features38.send(p, UI_CASAS, sb.toString());
     }
@@ -314,11 +328,13 @@ public class Casas extends SavedData {
         Plantas.Planta pl = Plantas.get((ServerLevel) p.level(), f[0]);
         if (pl == null) return;
         int mode = f.length > 1 && f[1].equals("1") ? MODE_SELF : MODE_PEDREIRO;
-        int price = mode == MODE_SELF ? selfPrice(pl) : pl.price;
+        boolean book = VIA_BOOK.getOrDefault(p.getUUID(), false);
+        int fee = mode == MODE_PEDREIRO && book ? fee(pl) : 0;
+        int price = mode == MODE_SELF ? selfPrice(pl) : pl.price + fee;
         boolean free = p.isCreative();
         if (!free && WorldStats.countEmeralds(p) < price) {
             p.sendSystemMessage(Component.literal("§c<" + PEDREIRO_NAME + "> §f" + (mode == MODE_SELF ? "O projeto" : "A obra") + " (" + pl.name + ") custa "
-                    + price + " esmeraldas. Junta mais um pouco!"));
+                    + price + " esmeraldas" + (fee > 0 ? " (com " + fee + " de taxa para eu ir até você)" : "") + ". Junta mais um pouco!"));
             return;
         }
         if (!free) WorldStats.takeEmeralds(p, price);
@@ -689,6 +705,7 @@ public class Casas extends SavedData {
         int budget = 12000;
         BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
         var air = Blocks.AIR.defaultBlockState();
+        Terrain ter = terrain(sl, o);
         int x = x0 + o.clearX;
         while (x <= x1 && budget > 0) {
             for (int z = z0; z <= z1; z++) {
@@ -701,12 +718,12 @@ public class Casas extends SavedData {
                     if (s0.isAir()) continue;
                     // água acima do chão na borda (lago mais alto que o terreno): vira mureta para não alagar
                     boolean rim = (x == x0 || x == x1 || z == z0 || z == z1) && !s0.getFluidState().isEmpty();
-                    sl.setBlock(q, rim ? Blocks.STONE_BRICKS.defaultBlockState() : air, 2 | 16);
+                    sl.setBlock(q, rim ? ter.at(1, x, y, z) : air, 2 | 16);
                 }
                 boolean edge = x == x0 || x == x1 || z == z0 || z == z1;
                 q.set(x, o.ground - 1, z);
                 boolean wet = !sl.getFluidState(q).isEmpty();
-                if (!sl.getBlockState(q).is(Blocks.BARREL)) sl.setBlock(q, edge && wet ? Blocks.STONE_BRICKS.defaultBlockState() : Blocks.GRASS_BLOCK.defaultBlockState(), 2);
+                if (!sl.getBlockState(q).is(Blocks.BARREL)) sl.setBlock(q, ter.surface(), 2);
                 int filled = 0;
                 for (int y = o.ground - 2; y > minY; y--) {
                     q.set(x, y, z);
@@ -714,8 +731,8 @@ public class Casas extends SavedData {
                     if (firm(s2)) break;
                     boolean w = !s2.getFluidState().isEmpty();
                     wet |= w;
-                    if (!w && ++filled > 24) break; // buraco seco muito fundo: 24 de terra basta
-                    sl.setBlock(q, (edge && wet) ? Blocks.STONE_BRICKS.defaultBlockState() : Blocks.DIRT.defaultBlockState(), 2);
+                    if (!w && ++filled > 40) break; // buraco seco muito fundo
+                    sl.setBlock(q, ter.at(o.ground - 1 - y, x, y, z), 2);
                     budget--;
                 }
                 budget -= (top - o.ground + 3);
@@ -725,16 +742,24 @@ public class Casas extends SavedData {
         }
         if (x > x1) {
             o.phase = 1;
+            // a ponte primeiro (ela procura a água); depois o terreno em volta, que não mexe na ponte
+            buildBridge(sl, o, x0, x1, z0, z1);
             buildSkirt(sl, o, x0, x1, z0, z1);
             fixDeposit(sl, o);
-            buildBridge(sl, o, x0, x1, z0, z1);
         }
         if (sl.getGameTime() % 10 == 0) {
             sl.sendParticles(ParticleTypes.CLOUD, o.center.getX() + 0.5, o.ground + 1, o.center.getZ() + 0.5, 10, h * 0.4, 0.5, h * 0.4, 0.02);
         }
     }
 
-    public static final int SKIRT = 16;
+    public static final int SKIRT = 18;
+
+    /** O terreno lido em volta de cada obra (só na memória; se o jogo reabrir, lê de novo). */
+    private static final Map<Obra, Terrain> TERRAIN = new java.util.WeakHashMap<>();
+
+    static Terrain terrain(ServerLevel sl, Obra o) {
+        return TERRAIN.computeIfAbsent(o, k -> Terrain.sample(sl, obraBox(sl, o)));
+    }
 
     /**
      * Em volta do terreno (fora da água): morro acima vira rampa cortada e morro abaixo vira aterro em rampa, um bloco de altura por bloco
@@ -743,37 +768,75 @@ public class Casas extends SavedData {
     static void buildSkirt(ServerLevel sl, Obra o, int x0, int x1, int z0, int z1) {
         BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
         var air = Blocks.AIR.defaultBlockState();
+        Terrain ter = terrain(sl, o);
         int base = o.ground - 1;
+        int seaLevel = sl.getSeaLevel();
         for (int x = x0 - SKIRT; x <= x1 + SKIRT; x++) {
             for (int z = z0 - SKIRT; z <= z1 + SKIRT; z++) {
-                int d = Math.max(Math.max(x0 - x, x - x1), Math.max(z0 - z, z - z1));
-                if (d <= 0) continue;
+                int dx = Math.max(0, Math.max(x0 - x, x - x1)), dz = Math.max(0, Math.max(z0 - z, z - z1));
+                if (dx == 0 && dz == 0) continue;
+                double dist = Math.sqrt(dx * dx + dz * dz);
                 q.set(x, base, z);
                 if (!sl.isLoaded(q)) continue;
+                if (o.deposit != null && x == o.deposit.getX() && z == o.deposit.getZ()) continue;
+                // a ponte (tábua no nível da casa ou corrimão em cima) fica como está
+                q.set(x, base, z);
+                if (sl.getBlockState(q).is(Blocks.SPRUCE_PLANKS) || sl.getBlockState(q.above()).is(Blocks.SPRUCE_FENCE)) continue;
                 int surf = sl.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
                 q.set(x, surf, z);
-                if (!sl.getFluidState(q).isEmpty()) continue; // água: fica a ponte
-                if (o.deposit != null && x == o.deposit.getX() && z == o.deposit.getZ()) continue;
-                // calçada: o primeiro bloco em volta fica no nível da casa (a porta abre para fora); depois, rampa de um em um
-                int hi = base + Math.max(0, d - 1), lo = base - Math.max(0, d - 1);
-                if (surf > hi) {
+                double n = Terrain.noise(x, z);
+                if (!sl.getFluidState(q).isEmpty()) {
+                    // água: praia que desce até o fundo (a beira fica no nível da água, depois afunda aos poucos)
+                    int bed = sl.getHeight(Heightmap.Types.OCEAN_FLOOR, x, z) - 1;
+                    int target = (int) Math.round(base - Math.max(0, dist - 1.5) * 0.7 + n * 0.8);
+                    if (dist <= 1.5) target = base;
+                    if (target <= bed) continue;
+                    for (int y = bed + 1; y <= target; y++) {
+                        q.set(x, y, z);
+                        int depth = target - y;
+                        boolean under = target < base || dist > 2.5;
+                        BlockState b = depth == 0 ? (under ? (n > 0.5 ? Blocks.GRAVEL : Blocks.SAND).defaultBlockState() : ter.surface())
+                                : depth < 3 ? Blocks.SAND.defaultBlockState() : ter.at(depth, x, y, z);
+                        sl.setBlock(q, b, 2);
+                    }
+                    continue;
+                }
+                int diff = surf - base;
+                if (diff == 0) continue;
+                // até onde vai a emenda: mais longe quanto maior o desnível, com a borda tremida
+                double reach = Math.min(SKIRT, Math.abs(diff) * 1.5 + 3 + n * 2.5);
+                double t = (dist - 1.2) / reach;
+                if (t >= 1) continue;
+                t = Math.max(0, t);
+                double sm = t * t * (3 - 2 * t);
+                int target = (int) Math.round(base + diff * sm + n * 1.3 * Math.sin(Math.PI * t));
+                if (dist <= 1.5) target = base; // calçada em volta, no nível da porta
+                if (target == surf) continue;
+                if (surf > target) {
                     int top = sl.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
-                    for (int y = hi + 1; y <= top; y++) {
+                    for (int y = target + 1; y <= top; y++) {
                         q.set(x, y, z);
                         if (!sl.getBlockState(q).isAir()) sl.setBlock(q, air, 2 | 16);
                     }
-                    q.set(x, hi, z);
-                    sl.setBlock(q, Blocks.GRASS_BLOCK.defaultBlockState(), 2);
-                } else if (surf < lo) {
-                    // tira mato/flor de cima antes de aterrar
-                    for (int y = surf + 1; y <= lo; y++) {
+                    // o corte ganha as camadas do lugar em cima (grama/terra/areia), a pedra fica embaixo
+                    for (int dep = 0; dep < Math.min(3, ter.layers.size()); dep++) {
+                        q.set(x, target - dep, z);
+                        sl.setBlock(q, ter.at(dep, x, target - dep, z), 2);
+                    }
+                } else {
+                    for (int y = surf + 1; y <= target; y++) {
                         q.set(x, y, z);
                         var st = sl.getBlockState(q);
-                        if (!st.isAir() && !st.canBeReplaced()) break;
-                        sl.setBlock(q, y == lo ? Blocks.GRASS_BLOCK.defaultBlockState() : Blocks.DIRT.defaultBlockState(), 2);
+                        if (!st.isAir() && !st.canBeReplaced()) continue;
+                        sl.setBlock(q, ter.at(target - y, x, y, z), 2);
                     }
+                    // o que era a superfície antiga fica enterrado: grama vira terra
                     q.set(x, surf, z);
                     if (sl.getBlockState(q).is(Blocks.GRASS_BLOCK)) sl.setBlock(q, Blocks.DIRT.defaultBlockState(), 2);
+                }
+                if (ter.snowy && target >= seaLevel) {
+                    q.set(x, target + 1, z);
+                    if (sl.getBlockState(q).isAir()) sl.setBlock(q, Blocks.SNOW.defaultBlockState(), 2);
                 }
             }
         }
@@ -793,7 +856,7 @@ public class Casas extends SavedData {
             q.set(x, y, z);
             var st = sl.getBlockState(q);
             if (!st.isAir() && !st.canBeReplaced() && st.getFluidState().isEmpty()) break;
-            sl.setBlock(q, n == 0 ? Blocks.SPRUCE_PLANKS.defaultBlockState() : Blocks.DIRT.defaultBlockState(), 2);
+            sl.setBlock(q, n == 0 ? Blocks.SPRUCE_PLANKS.defaultBlockState() : terrain(sl, o).at(n, x, y, z), 2);
         }
     }
 
