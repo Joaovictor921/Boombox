@@ -22,6 +22,19 @@ Uma boombox que toca músicas para todo mundo por perto, sincronizadas em tempo 
   - **Volume** (0–100%): vale para todos que estão ouvindo essa boombox.
 - O som é 3D: vem da boombox e diminui até sumir a ~48 blocos. Também segue o controle **Jukebox/Discos** das opções de som.
 
+## Novidades da 4.1.0
+
+### Casa em qualquer lugar
+- **Casa na água**: marque o terreno em cima de um lago, rio ou mar e o pedreiro faz o chão (uma ilha de terra com
+  muro de pedra na borda, até o fundo) e uma **ponte de madeira** com corrimão, pilares e lanternas da frente da casa até
+  a margem mais perto. Se não tiver margem perto, a casa fica numa ilha (leve um barco).
+- **Casa no morro**: dá para marcar o terreno na encosta. O pedreiro tira os blocos que atrapalham (o morro e as
+  árvores em cima do terreno), aplaina e, em volta, deixa **rampas em degraus** de um bloco: morro acima ele corta,
+  morro abaixo ele aterra, para não ficar paredão e dar para subir e descer a pé.
+- O barril "Depósito da Obra" agora fica no canto da frente do próprio terreno, no nível da casa.
+- Ao marcar o terreno, o pedreiro avisa se tem água ou morro e o que vai fazer.
+- As casas novas que a vila ganha sozinha continuam só em chão firme e plano.
+
 ## Novidades da 4.0.0
 
 ### Casa própria refeita

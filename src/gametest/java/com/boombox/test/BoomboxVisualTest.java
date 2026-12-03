@@ -224,6 +224,10 @@ public class BoomboxVisualTest implements FabricClientGameTest {
                 v310(ctx, server);
                 return;
             }
+            if ("v41".equals(System.getenv("BOOMBOX_QUICK"))) {
+                v41(ctx, server);
+                return;
+            }
             if ("moveis".equals(System.getenv("BOOMBOX_QUICK"))) {
                 moveis40(ctx, server);
                 return;
@@ -2480,6 +2484,74 @@ public class BoomboxVisualTest implements FabricClientGameTest {
             }
         }
         return net.minecraft.world.item.ItemStack.EMPTY;
+    }
+
+    /** 4.1: casa em cima da água (chão + ponte) e no morro (o pedreiro corta). */
+    private static void v41(ClientGameTestContext ctx, TestServerContext server) {
+        server.runCommand("gamemode creative @a");
+        server.runCommand("time set 6000");
+        server.runCommand("tp @a 500 -50 40");
+        ctx.waitTicks(100);
+        // lago 70 x 70 (fundo 3) com margem ao sul; morro de pedra em 700,0
+        server.computeOnServer(s -> {
+            var sl = s.overworld();
+            var water = net.minecraft.world.level.block.Blocks.WATER.defaultBlockState();
+            var stone = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
+            for (int x = 465; x <= 535; x++) for (int z = -35; z <= 20; z++) for (int y = -63; y <= -61; y++) sl.setBlock(new BlockPos(x, y, z), water, 2);
+            for (int x = 670; x <= 730; x++) for (int z = -30; z <= 30; z++) {
+                int hgt = Math.max(0, 22 - (int) Math.hypot(x - 700, z) / 1);
+                hgt = Math.max(0, 22 - (int) (Math.hypot(x - 700, z) * 0.7));
+                for (int y = -60; y < -60 + hgt; y++) sl.setBlock(new BlockPos(x, y, z), stone, 2);
+                if (hgt > 0) sl.setBlock(new BlockPos(x, -60 + hgt, z), net.minecraft.world.level.block.Blocks.GRASS_BLOCK.defaultBlockState(), 2);
+            }
+            return 1;
+        });
+        ctx.waitTicks(20);
+        String w = server.computeOnServer(s -> {
+            var sl = s.overworld();
+            var pl = s.getPlayerList().getPlayers().get(0);
+            com.boombox.village.Casas.buy(pl, "chale_madeira\t0");
+            int y = sl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, 500, -5);
+            pl.teleportTo(sl, 500.5, y + 2, 10.5, java.util.Set.of(), 180f, 30f, true);
+            String c = "agua y=" + y + " check=" + com.boombox.village.Casas.check(sl, new BlockPos(500, y, -5), 21) + " kind=" + com.boombox.village.Casas.siteKind(sl, new BlockPos(500, y, -5), 21);
+            BlockPos click = new BlockPos(500, y - 1, 5);
+            pl.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, findPlanta(pl));
+            var r1 = com.boombox.village.Casas.useOn(pl, click);
+            var r2 = com.boombox.village.Casas.useOn(pl, click);
+            return c + " cliques " + r1 + "/" + r2 + " obras: " + com.boombox.village.Casas.obrasInfo(s);
+        });
+        System.out.println("[BoomboxTest] v41 " + w);
+        ctx.waitTicks(1200);
+        System.out.println("[BoomboxTest] v41 agua depois: " + server.computeOnServer(s -> com.boombox.village.Casas.obrasInfo(s)));
+        look(ctx, server, new Vec3(470.5, -45, 30.5), 215f, 25f);
+        ctx.waitTicks(40);
+        ctx.takeScreenshot("v41_agua");
+        look(ctx, server, new Vec3(500.5, -55, 28.5), 180f, 12f);
+        ctx.waitTicks(30);
+        ctx.takeScreenshot("v41_ponte");
+        // morro
+        server.runCommand("tp @a 700 -30 40");
+        ctx.waitTicks(60);
+        String m = server.computeOnServer(s -> {
+            var sl = s.overworld();
+            var pl = s.getPlayerList().getPlayers().get(0);
+            com.boombox.village.Casas.buy(pl, "casa_de_pedra\t0");
+            int y = sl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, 700, 14);
+            pl.teleportTo(sl, 700.5, y + 2, 26.5, java.util.Set.of(), 180f, 30f, true);
+            BlockPos click = new BlockPos(700, y - 1, 24);
+            pl.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, findPlanta(pl));
+            String ids = "";
+            var r1 = com.boombox.village.Casas.useOn(pl, click);
+            var r2 = com.boombox.village.Casas.useOn(pl, click);
+            return "morro y=" + y + " topo=" + sl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, 700, 0) + " cliques " + r1 + "/" + r2 + " obras: " + com.boombox.village.Casas.obrasInfo(s);
+        });
+        System.out.println("[BoomboxTest] v41 " + m);
+        ctx.waitTicks(1200);
+        System.out.println("[BoomboxTest] v41 morro depois: " + server.computeOnServer(s -> com.boombox.village.Casas.obrasInfo(s)
+                + " topo agora=" + s.overworld().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, 703, 3)));
+        look(ctx, server, new Vec3(672.5, -35, 45.5), 215f, 25f);
+        ctx.waitTicks(40);
+        ctx.takeScreenshot("v41_morro");
     }
 
     /** 4.0: móveis novos, TVs, painel de TV, tela do catálogo e o interior das casas. */

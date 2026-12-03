@@ -251,7 +251,7 @@ public class Casas extends SavedData {
             int x = v.center().getX() + (int) (Math.cos(a) * r), z = v.center().getZ() + (int) (Math.sin(a) * r);
             if (!sl.isLoaded(new BlockPos(x, 64, z))) continue;
             BlockPos c = new BlockPos(x, sl.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
-            if (check(sl, c, pick.lot) != null) continue;
+            if (check(sl, c, pick.lot, true) != null) continue;
             Direction door = Direction.getApproximateNearest(v.center().getX() - x, 0, v.center().getZ() - z);
             Obra o = startObra(sl, null, pick, c, door, MODE_VILA);
             o.villageId = v.id();
@@ -388,24 +388,36 @@ public class Casas extends SavedData {
         }
         PENDING.put(p.getUUID(), new Pending(id, mode, center, pl.lot, face.getOpposite(), sl.getGameTime()));
         outline(sl, center, pl.lot, ParticleTypes.HAPPY_VILLAGER);
+        int kind = siteKind(sl, center, pl.lot);
         p.sendSystemMessage(Component.literal("§a▣ Terreno " + pl.lot + " x " + pl.lot + " marcado (contorno verde). §fClique de novo no mesmo lugar para começar. "
-                + "§7Tudo que estiver dentro do terreno vai para o chão."));
+                + "§7Tudo que estiver dentro do terreno vai para o chão."
+                + ((kind & 1) != 0 ? " §bTem água: o pedreiro faz o chão e uma ponte até a margem." : "")
+                + ((kind & 2) != 0 ? " §6Tem morro: o pedreiro corta o que atrapalha e aplaina." : "")));
         return InteractionResult.SUCCESS;
     }
 
-    /** O terreno serve? null = serve. Pode ser em qualquer lugar, desde que a casa caiba. */
+    /** O terreno serve? null = serve. Para o jogador vale qualquer lugar: na água o pedreiro faz o chão e a ponte, no morro ele corta o que atrapalha. */
     public static String check(ServerLevel sl, BlockPos center, int size) {
+        return check(sl, center, size, false);
+    }
+
+    /** strict = só chão firme e plano (as casas novas da vila). */
+    public static String check(ServerLevel sl, BlockPos center, int size, boolean strict) {
         int h = size / 2;
         int ground = center.getY();
+        if (ground + 4 >= sl.getMaxY()) return "Alto demais: a casa passaria do limite do mundo.";
         int step = Math.max(1, h / 4);
         for (int dx = -h; dx <= h; dx += step) {
             for (int dz = -h; dz <= h; dz += step) {
                 BlockPos q = center.offset(dx, 0, dz);
                 if (!sl.isLoaded(q)) return "Chegue mais perto do terreno (ele ainda não carregou inteiro).";
                 int top = sl.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, q.getX(), q.getZ());
-                int floor = sl.getHeight(Heightmap.Types.OCEAN_FLOOR, q.getX(), q.getZ());
-                if (top - floor > 1) return "Tem água no terreno. A casa não cabe aí.";
-                if (Math.abs(top - ground) > 14) return "O terreno é inclinado demais (morro). A casa não cabe aí.";
+                if (strict) {
+                    int floor = sl.getHeight(Heightmap.Types.OCEAN_FLOOR, q.getX(), q.getZ());
+                    if (top - floor > 1) return "Tem água no terreno.";
+                    if (Math.abs(top - ground) > 14) return "O terreno é inclinado demais.";
+                }
+                if (sl.getBlockState(new BlockPos(q.getX(), top - 1, q.getZ())).getFluidState().is(net.minecraft.tags.FluidTags.LAVA)) return "Tem lava no terreno. Aí não dá.";
                 BlockPos at = new BlockPos(q.getX(), top, q.getZ());
                 var s = sl.structureManager().getStructureWithPieceAt(at, StructureTags.VILLAGE);
                 if (s != null && s.isValid()) {
@@ -467,8 +479,10 @@ public class Casas extends SavedData {
         if (mode == MODE_PEDREIRO && !o.freeMats) {
             // barril do depósito no canto da frente, do lado de fora do terreno
             Direction left = door.getClockWise();
-            BlockPos d = center.relative(door, o.lot / 2 + 2).relative(left, o.lot / 2);
-            d = new BlockPos(d.getX(), sl.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, d.getX(), d.getZ()), d.getZ());
+            // no canto da frente do terreno, já no nível do chão (o terreno é aplainado em volta dele)
+            BlockPos d = center.relative(door, o.lot / 2).relative(left, o.lot / 2);
+            d = new BlockPos(d.getX(), o.ground, d.getZ());
+            if (!sl.getFluidState(d.below()).isEmpty()) sl.setBlock(d.below(), Blocks.SPRUCE_PLANKS.defaultBlockState(), 3); // na água: um tablado
             sl.setBlock(d, Blocks.BARREL.defaultBlockState(), 3);
             // placa em cima do barril: "Depósito da Obra"
             BlockPos sp = d.above();
@@ -602,42 +616,207 @@ public class Casas extends SavedData {
         return sb.length() == 0 ? "nada!" : sb.toString();
     }
 
-    /** Limpa o terreno aos poucos (umas colunas por tique): tira o que tem em cima do chão, aplaina e põe grama. */
+    /** O que tem no terreno: 1 = água (o pedreiro faz o chão e a ponte), 2 = morro (ele corta o que atrapalha). */
+    public static int siteKind(ServerLevel sl, BlockPos center, int size) {
+        int h = size / 2, kind = 0;
+        int step = Math.max(1, h / 4);
+        for (int dx = -h; dx <= h; dx += step) {
+            for (int dz = -h; dz <= h; dz += step) {
+                int x = center.getX() + dx, z = center.getZ() + dz;
+                int top = sl.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                if (!sl.getFluidState(new BlockPos(x, top - 1, z)).isEmpty()) kind |= 1;
+                if (top - center.getY() > 2) kind |= 2;
+            }
+        }
+        return kind;
+    }
+
+    private static boolean firm(net.minecraft.world.level.block.state.BlockState s) {
+        return !s.isAir() && !s.canBeReplaced() && s.getFluidState().isEmpty() && !s.is(net.minecraft.tags.BlockTags.LEAVES) && !s.is(net.minecraft.tags.BlockTags.LOGS);
+    }
+
+    /**
+     * Limpa o terreno aos poucos (umas colunas por tique): tira tudo o que está acima do chão (até o alto do morro), aplaina e põe grama.
+     * Embaixo enche de terra até achar chão firme; se for água, faz uma ilha com muro de pedra na borda até o fundo.
+     */
     private static void clearStep(ServerLevel sl, Obra o, Plantas.Planta pl) {
         int h = o.lot / 2;
         StructurePlaceSettings st = settings(o.rot);
         BoundingBox box = pl.template.getBoundingBox(st, o.origin);
         int x0 = Math.min(o.center.getX() - h, box.minX() - 1), x1 = Math.max(o.center.getX() + h, box.maxX() + 1);
         int z0 = Math.min(o.center.getZ() - h, box.minZ() - 1), z1 = Math.max(o.center.getZ() + h, box.maxZ() + 1);
-        int top = Math.max(o.ground + 12, box.maxY() + 3);
-        int budget = 8000;
+        int baseTop = Math.max(o.ground + 12, box.maxY() + 3);
+        int minY = sl.getMinY();
+        int budget = 12000;
         BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
         var air = Blocks.AIR.defaultBlockState();
         int x = x0 + o.clearX;
         while (x <= x1 && budget > 0) {
             for (int z = z0; z <= z1; z++) {
+                // morro: limpa até o alto da coluna (com árvore e tudo)
+                int top = Math.min(sl.getMaxY(), Math.max(baseTop, sl.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) + 1));
                 for (int y = o.ground; y <= top; y++) {
                     q.set(x, y, z);
-                    if (o.deposit != null && q.equals(o.deposit)) continue;
-                    if (!sl.getBlockState(q).isAir()) sl.setBlock(q, air, 2 | 16);
+                    if (o.deposit != null && (q.equals(o.deposit) || q.equals(o.deposit.above()))) continue;
+                    var s0 = sl.getBlockState(q);
+                    if (s0.isAir()) continue;
+                    // água acima do chão na borda (lago mais alto que o terreno): vira mureta para não alagar
+                    boolean rim = (x == x0 || x == x1 || z == z0 || z == z1) && !s0.getFluidState().isEmpty();
+                    sl.setBlock(q, rim ? Blocks.STONE_BRICKS.defaultBlockState() : air, 2 | 16);
                 }
+                boolean edge = x == x0 || x == x1 || z == z0 || z == z1;
                 q.set(x, o.ground - 1, z);
-                if (!sl.getBlockState(q).is(Blocks.BARREL)) sl.setBlock(q, Blocks.GRASS_BLOCK.defaultBlockState(), 2);
-                for (int y = o.ground - 2; y >= o.ground - 12; y--) {
+                boolean wet = !sl.getFluidState(q).isEmpty();
+                if (!sl.getBlockState(q).is(Blocks.BARREL)) sl.setBlock(q, edge && wet ? Blocks.STONE_BRICKS.defaultBlockState() : Blocks.GRASS_BLOCK.defaultBlockState(), 2);
+                int filled = 0;
+                for (int y = o.ground - 2; y > minY; y--) {
                     q.set(x, y, z);
                     var s2 = sl.getBlockState(q);
-                    if (!s2.isAir() && !s2.canBeReplaced() && s2.getFluidState().isEmpty()) break;
-                    sl.setBlock(q, Blocks.DIRT.defaultBlockState(), 2);
+                    if (firm(s2)) break;
+                    boolean w = !s2.getFluidState().isEmpty();
+                    wet |= w;
+                    if (!w && ++filled > 24) break; // buraco seco muito fundo: 24 de terra basta
+                    sl.setBlock(q, (edge && wet) ? Blocks.STONE_BRICKS.defaultBlockState() : Blocks.DIRT.defaultBlockState(), 2);
+                    budget--;
                 }
                 budget -= (top - o.ground + 3);
             }
             x++;
             o.clearX++;
         }
-        if (x > x1) o.phase = 1;
+        if (x > x1) {
+            o.phase = 1;
+            buildSkirt(sl, o, x0, x1, z0, z1);
+            buildBridge(sl, o, x0, x1, z0, z1);
+        }
         if (sl.getGameTime() % 10 == 0) {
             sl.sendParticles(ParticleTypes.CLOUD, o.center.getX() + 0.5, o.ground + 1, o.center.getZ() + 0.5, 10, h * 0.4, 0.5, h * 0.4, 0.02);
         }
+    }
+
+    public static final int SKIRT = 16;
+
+    /**
+     * Em volta do terreno (fora da água): morro acima vira rampa cortada e morro abaixo vira aterro em rampa, um bloco de altura por bloco
+     * de distância, para não ficar paredão e dar para subir e descer a pé.
+     */
+    static void buildSkirt(ServerLevel sl, Obra o, int x0, int x1, int z0, int z1) {
+        BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
+        var air = Blocks.AIR.defaultBlockState();
+        int base = o.ground - 1;
+        for (int x = x0 - SKIRT; x <= x1 + SKIRT; x++) {
+            for (int z = z0 - SKIRT; z <= z1 + SKIRT; z++) {
+                int d = Math.max(Math.max(x0 - x, x - x1), Math.max(z0 - z, z - z1));
+                if (d <= 0) continue;
+                q.set(x, base, z);
+                if (!sl.isLoaded(q)) continue;
+                int surf = sl.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
+                q.set(x, surf, z);
+                if (!sl.getFluidState(q).isEmpty()) continue; // água: fica a ponte
+                if (o.deposit != null && x == o.deposit.getX() && z == o.deposit.getZ()) continue;
+                int hi = base + d, lo = base - d;
+                if (surf > hi) {
+                    int top = sl.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
+                    for (int y = hi + 1; y <= top; y++) {
+                        q.set(x, y, z);
+                        if (!sl.getBlockState(q).isAir()) sl.setBlock(q, air, 2 | 16);
+                    }
+                    q.set(x, hi, z);
+                    sl.setBlock(q, Blocks.GRASS_BLOCK.defaultBlockState(), 2);
+                } else if (surf < lo) {
+                    // tira mato/flor de cima antes de aterrar
+                    for (int y = surf + 1; y <= lo; y++) {
+                        q.set(x, y, z);
+                        var st = sl.getBlockState(q);
+                        if (!st.isAir() && !st.canBeReplaced()) break;
+                        sl.setBlock(q, y == lo ? Blocks.GRASS_BLOCK.defaultBlockState() : Blocks.DIRT.defaultBlockState(), 2);
+                    }
+                    q.set(x, surf, z);
+                    if (sl.getBlockState(q).is(Blocks.GRASS_BLOCK)) sl.setBlock(q, Blocks.DIRT.defaultBlockState(), 2);
+                }
+            }
+        }
+    }
+
+    /** Até onde vai a ponte numa direção: quantos blocos de água (ou buraco) até a margem; -1 se não acha margem. */
+    private static int bridgeLength(ServerLevel sl, Obra o, Direction d, int x0, int x1, int z0, int z1) {
+        int start = switch (d) {
+            case EAST -> x1 - o.center.getX();
+            case WEST -> o.center.getX() - x0;
+            case SOUTH -> z1 - o.center.getZ();
+            default -> o.center.getZ() - z0;
+        } + 1;
+        for (int k = 0; k < MAX_BRIDGE; k++) {
+            BlockPos c = o.center.relative(d, start + k);
+            BlockPos g = new BlockPos(c.getX(), o.ground - 1, c.getZ());
+            if (!sl.isLoaded(g)) return -1;
+            // só é "água" se tem água ali ou logo embaixo; morro abaixo seco não ganha ponte
+            if (sl.getFluidState(g).isEmpty() && sl.getFluidState(g.below()).isEmpty()) return k;
+        }
+        return -1;
+    }
+
+    public static final int MAX_BRIDGE = 96;
+
+    /** Terreno na água: ponte de madeira (5 de largura, com corrimão, pilares e lanternas) da frente da casa até a margem mais perto. */
+    static int buildBridge(ServerLevel sl, Obra o, int x0, int x1, int z0, int z1) {
+        // a frente da casa: o molde olha para o sul, girado pela rotação da obra
+        Direction door = Rotation.values()[o.rot].rotate(Direction.SOUTH);
+        if (bridgeLength(sl, o, door, x0, x1, z0, z1) == 0) return 0; // já sai em terra firme
+        Direction best = null;
+        int bestLen = Integer.MAX_VALUE;
+        for (Direction d : new Direction[]{door, door.getClockWise(), door.getCounterClockWise(), door.getOpposite()}) {
+            int len = bridgeLength(sl, o, d, x0, x1, z0, z1);
+            if (len == 0) return 0;
+            if (len < 0) continue;
+            int score = d == door ? len * 2 / 3 : len; // prefere a frente
+            if (score < bestLen) {
+                bestLen = score;
+                best = d;
+            }
+        }
+        ServerPlayer owner = sl.getServer().getPlayerList().getPlayer(o.owner);
+        if (best == null) {
+            if (owner != null) owner.sendSystemMessage(Component.literal("§6<" + PEDREIRO_NAME + "> §fNão achei margem perto, então a casa vai ficar numa ilha. Leve um barco!"));
+            return -1;
+        }
+        int len = bridgeLength(sl, o, best, x0, x1, z0, z1);
+        int start = switch (best) {
+            case EAST -> x1 - o.center.getX();
+            case WEST -> o.center.getX() - x0;
+            case SOUTH -> z1 - o.center.getZ();
+            default -> o.center.getZ() - z0;
+        } + 1;
+        Direction side = best.getClockWise();
+        var deck = Blocks.SPRUCE_PLANKS.defaultBlockState();
+        var fence = Blocks.SPRUCE_FENCE.defaultBlockState();
+        var log = Blocks.STRIPPED_SPRUCE_LOG.defaultBlockState();
+        for (int k = -1; k < len + 1; k++) {
+            BlockPos c = o.center.relative(best, start + k);
+            for (int w = -2; w <= 2; w++) {
+                BlockPos g = new BlockPos(c.getX(), o.ground - 1, c.getZ()).relative(side, w);
+                if (k < 0 || k >= len) {
+                    // emenda com o terreno e com a margem: só preenche se estiver vazio
+                    if (!firm(sl.getBlockState(g))) sl.setBlock(g, deck, 3);
+                    continue;
+                }
+                sl.setBlock(g, deck, 3);
+                for (int y = 0; y <= 2; y++) sl.setBlock(g.above(1 + y), Blocks.AIR.defaultBlockState(), 3);
+                if (Math.abs(w) == 2) {
+                    sl.setBlock(g.above(), fence, 3);
+                    if (k % 8 == 0) sl.setBlock(g.above(2), Blocks.LANTERN.defaultBlockState(), 3);
+                    if (k % 4 == 0) {
+                        for (int y = o.ground - 2, n = 0; y > sl.getMinY() && n < 64; y--, n++) {
+                            BlockPos pp = new BlockPos(g.getX(), y, g.getZ());
+                            if (firm(sl.getBlockState(pp))) break;
+                            sl.setBlock(pp, log, 3);
+                        }
+                    }
+                }
+            }
+        }
+        if (owner != null) owner.sendSystemMessage(Component.literal("§6<" + PEDREIRO_NAME + "> §fFiz o chão em cima da água e uma ponte de " + len + " blocos até a margem."));
+        return len;
     }
 
     private static void finish(ServerLevel sl, Casas data, Obra o, Plantas.Planta pl, ServerPlayer owner) {
