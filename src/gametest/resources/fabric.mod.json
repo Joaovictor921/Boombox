@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "id": "boombox-test",
+  "id": "resenhacraft-test",
   "version": "1.0.0",
-  "name": "Boombox visual test",
+  "name": "Resenha Craft visual test",
   "environment": "*",
   "entrypoints": {
     "fabric-client-gametest": ["com.boombox.test.BoomboxVisualTest"]
   },
-  "depends": { "boombox": "*" }
+  "depends": { "resenhacraft": "*" }
 }

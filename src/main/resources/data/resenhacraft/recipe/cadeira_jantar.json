@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "P  ",
+    "PWP",
+    "S S"
+  ],
+  "key": {
+    "P": "minecraft:dark_oak_planks",
+    "S": "minecraft:stick",
+    "W": "minecraft:white_wool"
+  },
+  "result": {
+    "id": "resenhacraft:cadeira_jantar",
+    "count": 2
+  }
+}

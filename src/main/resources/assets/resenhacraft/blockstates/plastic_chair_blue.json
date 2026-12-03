@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "resenhacraft:block/plastic_chair_blue"
+    },
+    "facing=east": {
+      "model": "resenhacraft:block/plastic_chair_blue",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "resenhacraft:block/plastic_chair_blue",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "resenhacraft:block/plastic_chair_blue",
+      "y": 270
+    }
+  }
+}

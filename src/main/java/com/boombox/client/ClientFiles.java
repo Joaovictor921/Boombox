@@ -64,7 +64,7 @@ public final class ClientFiles {
     private ClientFiles() {}
 
     public static Path musicDir() {
-        Path d = Minecraft.getInstance().gameDirectory.toPath().resolve("boombox_musicas");
+        Path d = com.boombox.BoomboxMod.dataDir(Minecraft.getInstance().gameDirectory.toPath(), "boombox_musicas", "resenhacraft_musicas");
         try {
             Files.createDirectories(d);
         } catch (IOException ignored) {}

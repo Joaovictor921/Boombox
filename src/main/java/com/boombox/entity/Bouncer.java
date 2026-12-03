@@ -146,7 +146,7 @@ public class Bouncer extends PathfinderMob {
             if (p.isSpectator() || p.isCreative()) continue;
             if (hasVip(p)) {
                 com.boombox.bar.Vip.bindUnnamed(p);
-                if (vipOnly && p.distanceTo(this) < 3 && !p.entityTags().contains("boombox_vip_" + sl.getOverworldClockTime() / 24000)) {
+                if (vipOnly && p.distanceTo(this) < 3 && !p.entityTags().contains("resenhacraft_vip_" + sl.getOverworldClockTime() / 24000)) {
                     p.addTag("boombox_vip_" + sl.getOverworldClockTime() / 24000);
                     p.sendSystemMessage(Component.literal("§8<Segurança do Camarote>§r " + p.getName().getString() + "... tá aqui na lista. Pode subir, VIP!"));
                     com.boombox.Achievements.award(p, "lista_vip");

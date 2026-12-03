@@ -192,7 +192,7 @@ public class Casas extends SavedData {
                     PENDING.remove(e.getKey());
                     continue;
                 }
-                outline(ov, p.center, p.lot, ParticleTypes.HAPPY_VILLAGER);
+                outline(ov, p.fp, ParticleTypes.HAPPY_VILLAGER);
             }
         }
         if (t % 200 != 33) return;
@@ -251,8 +251,8 @@ public class Casas extends SavedData {
             int x = v.center().getX() + (int) (Math.cos(a) * r), z = v.center().getZ() + (int) (Math.sin(a) * r);
             if (!sl.isLoaded(new BlockPos(x, 64, z))) continue;
             BlockPos c = new BlockPos(x, sl.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
-            if (check(sl, c, pick.lot, true) != null) continue;
             Direction door = Direction.getApproximateNearest(v.center().getX() - x, 0, v.center().getZ() - z);
+            if (check(sl, footprint(pick, c, door).inflatedBy(2, 0, 2), true) != null) continue;
             Obra o = startObra(sl, null, pick, c, door, MODE_VILA);
             o.villageId = v.id();
             g[0]++;
@@ -324,7 +324,7 @@ public class Casas extends SavedData {
         if (!free) WorldStats.takeEmeralds(p, price);
         ItemStack planta = planta(pl, mode);
         if (!p.getInventory().add(planta)) net.minecraft.world.Containers.dropItemStack(p.level(), p.getX(), p.getY(), p.getZ(), planta);
-        p.sendSystemMessage(Component.literal("§6<" + PEDREIRO_NAME + "> §fFechado! Aqui a planta: §e" + pl.name + "§f (terreno " + pl.lot + " x " + pl.lot + "). "
+        p.sendSystemMessage(Component.literal("§6<" + PEDREIRO_NAME + "> §fFechado! Aqui a planta: §e" + pl.name + "§f (" + pl.sx + " x " + pl.sz + "). "
                 + "Clique no chão com ela onde quer a casa, olhando para onde vai ficar a frente. "
                 + (mode == MODE_SELF ? "§bVão aparecer blocos-guia mostrando o que pôr em cada lugar."
                 : free ? "§7(Modo criativo: não precisa de material.)" : "§bPonha os materiais no barril \"Depósito da Obra\" que vai aparecer no canto do terreno.")));
@@ -333,7 +333,7 @@ public class Casas extends SavedData {
 
     public static ItemStack planta(Plantas.Planta pl, int mode) {
         ItemStack s = new ItemStack(Items.PAPER);
-        s.set(DataComponents.CUSTOM_NAME, Component.literal((mode == MODE_SELF ? "§bProjeto: " : "§ePlanta: ") + pl.name + " §7(" + pl.lot + "x" + pl.lot + ")"));
+        s.set(DataComponents.CUSTOM_NAME, Component.literal((mode == MODE_SELF ? "§bProjeto: " : "§ePlanta: ") + pl.name + " §7(" + pl.sx + "x" + pl.sz + ")"));
         CompoundTag tag = new CompoundTag();
         tag.putString("boombox_casa", pl.id);
         tag.putInt("boombox_modo", mode);
@@ -355,7 +355,7 @@ public class Casas extends SavedData {
     }
 
     // ------------------------------------------------------------ marcar o terreno
-    private record Pending(String planta, int mode, BlockPos center, int lot, Direction door, long time) {}
+    private record Pending(String planta, int mode, BlockPos center, BoundingBox fp, Direction door, long time) {}
 
     private static final Map<UUID, Pending> PENDING = new HashMap<>();
 
@@ -367,12 +367,19 @@ public class Casas extends SavedData {
         if (pl == null) return InteractionResult.PASS;
         int mode = plantaMode(hand);
         Direction face = p.getDirection();
-        BlockPos center = clicked.relative(face, pl.lot / 2);
-        center = new BlockPos(center.getX(), sl.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, center.getX(), center.getZ()), center.getZ());
+        // a frente da casa fica no bloco depois do clique; o terreno é só o tamanho da casa
+        BoundingBox fp0 = footprint(pl, BlockPos.ZERO, face.getOpposite());
+        int depth = face.getAxis() == Direction.Axis.X ? fp0.getXSpan() : fp0.getZSpan();
+        BlockPos center = clicked.relative(face, depth / 2 + 1);
+        // 4.1: o chão da casa fica na altura do bloco clicado (no morro o pedreiro aplaina nessa altura). Se clicou no fundo de
+        // um lago/rio (o clique atravessa a água), vale a superfície da água.
+        int gy = clicked.getY() + 1;
+        if (!sl.getFluidState(clicked.above()).isEmpty()) gy = sl.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, clicked.getX(), clicked.getZ());
+        center = new BlockPos(center.getX(), gy, center.getZ());
         Pending old = PENDING.get(p.getUUID());
         if (old != null && old.planta.equals(id) && old.center.distManhattan(center) <= 4 && sl.getGameTime() - old.time < 20 * 15) {
             PENDING.remove(p.getUUID());
-            String why = check(sl, old.center, old.lot);
+            String why = check(sl, old.fp, false);
             if (why != null) {
                 p.sendSystemMessage(Component.literal("§c<" + PEDREIRO_NAME + "> §f" + why));
                 return InteractionResult.SUCCESS;
@@ -381,15 +388,16 @@ public class Casas extends SavedData {
             startObra(sl, p, pl, old.center, old.door, old.mode);
             return InteractionResult.SUCCESS;
         }
-        String why = check(sl, center, pl.lot);
+        BoundingBox fp = footprint(pl, center, face.getOpposite());
+        String why = check(sl, fp, false);
         if (why != null) {
             p.sendSystemMessage(Component.literal("§c<" + PEDREIRO_NAME + "> §f" + why));
             return InteractionResult.SUCCESS;
         }
-        PENDING.put(p.getUUID(), new Pending(id, mode, center, pl.lot, face.getOpposite(), sl.getGameTime()));
-        outline(sl, center, pl.lot, ParticleTypes.HAPPY_VILLAGER);
-        int kind = siteKind(sl, center, pl.lot);
-        p.sendSystemMessage(Component.literal("§a▣ Terreno " + pl.lot + " x " + pl.lot + " marcado (contorno verde). §fClique de novo no mesmo lugar para começar. "
+        PENDING.put(p.getUUID(), new Pending(id, mode, center, fp, face.getOpposite(), sl.getGameTime()));
+        outline(sl, fp, ParticleTypes.HAPPY_VILLAGER);
+        int kind = siteKind(sl, fp);
+        p.sendSystemMessage(Component.literal("§a▣ Terreno " + fp.getXSpan() + " x " + fp.getZSpan() + " (o tamanho da casa) marcado (contorno verde). §fClique de novo no mesmo lugar para começar. "
                 + "§7Tudo que estiver dentro do terreno vai para o chão."
                 + ((kind & 1) != 0 ? " §bTem água: o pedreiro faz o chão e uma ponte até a margem." : "")
                 + ((kind & 2) != 0 ? " §6Tem morro: o pedreiro corta o que atrapalha e aplaina." : "")));
@@ -398,18 +406,21 @@ public class Casas extends SavedData {
 
     /** O terreno serve? null = serve. Para o jogador vale qualquer lugar: na água o pedreiro faz o chão e a ponte, no morro ele corta o que atrapalha. */
     public static String check(ServerLevel sl, BlockPos center, int size) {
-        return check(sl, center, size, false);
+        return check(sl, square(center, size), false);
+    }
+
+    public static String check(ServerLevel sl, BlockPos center, int size, boolean strict) {
+        return check(sl, square(center, size), strict);
     }
 
     /** strict = só chão firme e plano (as casas novas da vila). */
-    public static String check(ServerLevel sl, BlockPos center, int size, boolean strict) {
-        int h = size / 2;
-        int ground = center.getY();
+    public static String check(ServerLevel sl, BoundingBox fp, boolean strict) {
+        int ground = fp.minY();
         if (ground + 4 >= sl.getMaxY()) return "Alto demais: a casa passaria do limite do mundo.";
-        int step = Math.max(1, h / 4);
-        for (int dx = -h; dx <= h; dx += step) {
-            for (int dz = -h; dz <= h; dz += step) {
-                BlockPos q = center.offset(dx, 0, dz);
+        int stepX = Math.max(1, fp.getXSpan() / 8), stepZ = Math.max(1, fp.getZSpan() / 8);
+        for (int x = fp.minX(); x <= fp.maxX() + stepX - 1; x += stepX) {
+            for (int z = fp.minZ(); z <= fp.maxZ() + stepZ - 1; z += stepZ) {
+                BlockPos q = new BlockPos(Math.min(x, fp.maxX()), ground, Math.min(z, fp.maxZ()));
                 if (!sl.isLoaded(q)) return "Chegue mais perto do terreno (ele ainda não carregou inteiro).";
                 int top = sl.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, q.getX(), q.getZ());
                 if (strict) {
@@ -430,24 +441,46 @@ public class Casas extends SavedData {
             }
         }
         for (Obra o : get(sl.getServer()).obras) {
-            int oh = o.lot / 2;
-            if (Math.abs(o.center.getX() - center.getX()) <= oh + h && Math.abs(o.center.getZ() - center.getZ()) <= oh + h) {
+            BoundingBox ob = obraBox(sl, o).inflatedBy(1, 0, 1);
+            if (ob.minX() <= fp.maxX() && ob.maxX() >= fp.minX() && ob.minZ() <= fp.maxZ() && ob.maxZ() >= fp.minZ()) {
                 return "Esse terreno pega na casa " + (o.done ? "" : "(em obra) ") + "de " + o.ownerName + ".";
             }
         }
         return null;
     }
 
-    private static void outline(ServerLevel sl, BlockPos center, int size, net.minecraft.core.particles.ParticleOptions part) {
+    /** 4.1: o terreno é do tamanho exato da casa: o contorno do molde (girado para a porta) em volta do centro. */
+    public static BoundingBox footprint(Plantas.Planta pl, BlockPos center, Direction door) {
+        Rotation rot = Rotation.NONE;
+        for (Rotation r : Rotation.values()) if (r.rotate(Direction.SOUTH) == door) rot = r;
+        BoundingBox b0 = pl.template.getBoundingBox(settings(rot.ordinal()), BlockPos.ZERO);
+        int ox = center.getX() - (b0.minX() + b0.maxX()) / 2, oz = center.getZ() - (b0.minZ() + b0.maxZ()) / 2;
+        return new BoundingBox(b0.minX() + ox, center.getY(), b0.minZ() + oz, b0.maxX() + ox, center.getY(), b0.maxZ() + oz);
+    }
+
+    /** Terreno quadrado (para quem ainda chama com o tamanho do lado). */
+    private static BoundingBox square(BlockPos center, int size) {
         int h = size / 2;
-        int step = size > 60 ? 2 : 1;
-        for (int k = -h; k <= h; k += step) {
-            for (int[] d : new int[][]{{k, -h}, {k, h}, {-h, k}, {h, k}}) {
-                int x = center.getX() + d[0], z = center.getZ() + d[1];
-                if (!sl.isLoaded(new BlockPos(x, center.getY(), z))) continue;
-                int y = sl.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
-                sl.sendParticles(part, x + 0.5, y + 0.3, z + 0.5, 1, 0, 0, 0, 0);
-            }
+        return new BoundingBox(center.getX() - h, center.getY(), center.getZ() - h, center.getX() + h, center.getY(), center.getZ() + h);
+    }
+
+    /** O chão que a obra ocupa (o molde no lugar); obra antiga sem molde: o quadrado do terreno. */
+    private static BoundingBox obraBox(ServerLevel sl, Obra o) {
+        Plantas.Planta pl = Plantas.get(sl, o.planta);
+        if (pl == null) return square(o.center, o.lot);
+        BoundingBox b = pl.template.getBoundingBox(settings(o.rot), o.origin);
+        return new BoundingBox(b.minX(), o.ground, b.minZ(), b.maxX(), o.ground, b.maxZ());
+    }
+
+    private static void outline(ServerLevel sl, BoundingBox fp, net.minecraft.core.particles.ParticleOptions part) {
+        int step = Math.max(fp.getXSpan(), fp.getZSpan()) > 60 ? 2 : 1;
+        List<int[]> cells = new ArrayList<>();
+        for (int x = fp.minX(); x <= fp.maxX(); x += step) { cells.add(new int[]{x, fp.minZ()}); cells.add(new int[]{x, fp.maxZ()}); }
+        for (int z = fp.minZ(); z <= fp.maxZ(); z += step) { cells.add(new int[]{fp.minX(), z}); cells.add(new int[]{fp.maxX(), z}); }
+        for (int[] c : cells) {
+            if (!sl.isLoaded(new BlockPos(c[0], fp.minY(), c[1]))) continue;
+            int y = Math.max(fp.minY(), sl.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, c[0], c[1]));
+            sl.sendParticles(part, c[0] + 0.5, y + 0.3, c[1] + 0.5, 1, 0, 0, 0, 0);
         }
     }
 
@@ -480,7 +513,10 @@ public class Casas extends SavedData {
             // barril do depósito no canto da frente, do lado de fora do terreno
             Direction left = door.getClockWise();
             // no canto da frente do terreno, já no nível do chão (o terreno é aplainado em volta dele)
-            BlockPos d = center.relative(door, o.lot / 2).relative(left, o.lot / 2);
+            BoundingBox fp = footprint(pl, center, door);
+            int halfDepth = (door.getAxis() == Direction.Axis.X ? fp.getXSpan() : fp.getZSpan()) / 2;
+            int halfWidth = (door.getAxis() == Direction.Axis.X ? fp.getZSpan() : fp.getXSpan()) / 2;
+            BlockPos d = center.relative(door, halfDepth + 2).relative(left, halfWidth);
             d = new BlockPos(d.getX(), o.ground, d.getZ());
             if (!sl.getFluidState(d.below()).isEmpty()) sl.setBlock(d.below(), Blocks.SPRUCE_PLANKS.defaultBlockState(), 3); // na água: um tablado
             sl.setBlock(d, Blocks.BARREL.defaultBlockState(), 3);
@@ -618,14 +654,17 @@ public class Casas extends SavedData {
 
     /** O que tem no terreno: 1 = água (o pedreiro faz o chão e a ponte), 2 = morro (ele corta o que atrapalha). */
     public static int siteKind(ServerLevel sl, BlockPos center, int size) {
-        int h = size / 2, kind = 0;
-        int step = Math.max(1, h / 4);
-        for (int dx = -h; dx <= h; dx += step) {
-            for (int dz = -h; dz <= h; dz += step) {
-                int x = center.getX() + dx, z = center.getZ() + dz;
+        return siteKind(sl, square(center, size));
+    }
+
+    public static int siteKind(ServerLevel sl, BoundingBox fp) {
+        int kind = 0;
+        int stepX = Math.max(1, fp.getXSpan() / 8), stepZ = Math.max(1, fp.getZSpan() / 8);
+        for (int x = fp.minX(); x <= fp.maxX(); x += stepX) {
+            for (int z = fp.minZ(); z <= fp.maxZ(); z += stepZ) {
                 int top = sl.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
                 if (!sl.getFluidState(new BlockPos(x, top - 1, z)).isEmpty()) kind |= 1;
-                if (top - center.getY() > 2) kind |= 2;
+                if (Math.abs(top - fp.minY()) > 2) kind |= 2;
             }
         }
         return kind;
@@ -643,8 +682,8 @@ public class Casas extends SavedData {
         int h = o.lot / 2;
         StructurePlaceSettings st = settings(o.rot);
         BoundingBox box = pl.template.getBoundingBox(st, o.origin);
-        int x0 = Math.min(o.center.getX() - h, box.minX() - 1), x1 = Math.max(o.center.getX() + h, box.maxX() + 1);
-        int z0 = Math.min(o.center.getZ() - h, box.minZ() - 1), z1 = Math.max(o.center.getZ() + h, box.maxZ() + 1);
+        // 4.1: limpa só o chão da casa (o tamanho exato do molde); em volta o pedreiro faz a calçada e as rampas
+        int x0 = box.minX(), x1 = box.maxX(), z0 = box.minZ(), z1 = box.maxZ();
         int baseTop = Math.max(o.ground + 12, box.maxY() + 3);
         int minY = sl.getMinY();
         int budget = 12000;
@@ -687,6 +726,7 @@ public class Casas extends SavedData {
         if (x > x1) {
             o.phase = 1;
             buildSkirt(sl, o, x0, x1, z0, z1);
+            fixDeposit(sl, o);
             buildBridge(sl, o, x0, x1, z0, z1);
         }
         if (sl.getGameTime() % 10 == 0) {
@@ -714,7 +754,8 @@ public class Casas extends SavedData {
                 q.set(x, surf, z);
                 if (!sl.getFluidState(q).isEmpty()) continue; // água: fica a ponte
                 if (o.deposit != null && x == o.deposit.getX() && z == o.deposit.getZ()) continue;
-                int hi = base + d, lo = base - d;
+                // calçada: o primeiro bloco em volta fica no nível da casa (a porta abre para fora); depois, rampa de um em um
+                int hi = base + Math.max(0, d - 1), lo = base - Math.max(0, d - 1);
                 if (surf > hi) {
                     int top = sl.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
                     for (int y = hi + 1; y <= top; y++) {
@@ -735,6 +776,24 @@ public class Casas extends SavedData {
                     if (sl.getBlockState(q).is(Blocks.GRASS_BLOCK)) sl.setBlock(q, Blocks.DIRT.defaultBlockState(), 2);
                 }
             }
+        }
+    }
+
+    /** O barril do depósito fica fora da casa: firma o chão embaixo dele e tira o que estiver em cima. */
+    static void fixDeposit(ServerLevel sl, Obra o) {
+        if (o.deposit == null) return;
+        BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
+        int x = o.deposit.getX(), z = o.deposit.getZ();
+        int top = sl.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
+        for (int y = o.deposit.getY() + 2; y <= top; y++) {
+            q.set(x, y, z);
+            if (!sl.getBlockState(q).isAir()) sl.setBlock(q, Blocks.AIR.defaultBlockState(), 2 | 16);
+        }
+        for (int y = o.deposit.getY() - 1, n = 0; y > sl.getMinY() && n < 40; y--, n++) {
+            q.set(x, y, z);
+            var st = sl.getBlockState(q);
+            if (!st.isAir() && !st.canBeReplaced() && st.getFluidState().isEmpty()) break;
+            sl.setBlock(q, n == 0 ? Blocks.SPRUCE_PLANKS.defaultBlockState() : Blocks.DIRT.defaultBlockState(), 2);
         }
     }
 

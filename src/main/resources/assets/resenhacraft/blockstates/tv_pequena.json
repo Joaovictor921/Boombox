@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "resenhacraft:block/tv_pequena"
+    },
+    "facing=east": {
+      "model": "resenhacraft:block/tv_pequena",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "resenhacraft:block/tv_pequena",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "resenhacraft:block/tv_pequena",
+      "y": 270
+    }
+  }
+}

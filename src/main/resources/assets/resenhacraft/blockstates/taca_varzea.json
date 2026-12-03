@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "resenhacraft:block/taca_varzea"
+    },
+    "facing=east": {
+      "model": "resenhacraft:block/taca_varzea",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "resenhacraft:block/taca_varzea",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "resenhacraft:block/taca_varzea",
+      "y": 270
+    }
+  }
+}

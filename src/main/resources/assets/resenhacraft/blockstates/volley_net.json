@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "resenhacraft:block/volley_net"
+    },
+    "facing=east": {
+      "model": "resenhacraft:block/volley_net",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "resenhacraft:block/volley_net",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "resenhacraft:block/volley_net",
+      "y": 270
+    }
+  }
+}

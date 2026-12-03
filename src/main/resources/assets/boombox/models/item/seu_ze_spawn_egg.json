@@ -1,4 +1,0 @@
-{
-  "parent": "minecraft:item/generated",
-  "textures": { "layer0": "boombox:item/seu_ze_spawn_egg" }
-}

@@ -1,0 +1,10 @@
+{
+  "model": {
+    "type": "minecraft:special",
+    "base": "resenhacraft:item/tv_media",
+    "model": {
+      "type": "resenhacraft:boombox",
+      "speaker": "tv_media"
+    }
+  }
+}

@@ -22,7 +22,7 @@ public class BoomboxItemRenderer implements SpecialModelRenderer<BoomboxItemRend
     public record Args(float bass, float treble, SpeakerSettings settings) {}
 
 
-    /** No JSON do item: {"type": "boombox:boombox", "speaker": "party_speaker_large"} (padrão: boombox). */
+    /** No JSON do item: {"type": "resenhacraft:boombox", "speaker": "party_speaker_large"} (padrão: boombox). */
     public record Unbaked(String speaker) implements SpecialModelRenderer.Unbaked<Args> {
         public static final MapCodec<Unbaked> MAP_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
                 Codec.STRING.optionalFieldOf("speaker", "boombox").forGetter(Unbaked::speaker)

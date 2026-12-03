@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "id": "boombox",
+  "id": "resenhacraft",
   "version": "${version}",
-  "name": "Boombox",
-  "description": "Uma boombox que toca músicas do YouTube, links diretos ou arquivos seus — sincronizada para todos os jogadores por perto.",
+  "name": "Resenha Craft",
+  "description": "Resenha Craft: caixas de som e TVs com YouTube, festa, bar, futebol, vilas que crescem e casa própria.",
   "authors": [],
   "license": "MIT",
   "environment": "*",
@@ -20,7 +20,7 @@
   },
   "mixins": [
     {
-      "config": "boombox.mixins.json",
+      "config": "resenhacraft.mixins.json",
       "environment": "*"
     }
   ],

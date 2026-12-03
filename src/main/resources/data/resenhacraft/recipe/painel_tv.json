@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GGG",
+    "BRB"
+  ],
+  "key": {
+    "B": "minecraft:black_concrete",
+    "G": "minecraft:black_stained_glass",
+    "R": "minecraft:redstone"
+  },
+  "result": {
+    "id": "resenhacraft:painel_tv",
+    "count": 4
+  }
+}

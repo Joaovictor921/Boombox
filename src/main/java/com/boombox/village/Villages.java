@@ -88,12 +88,12 @@ public final class Villages {
             String el = pe.getElement().toString();
             var b = pc.getBoundingBox();
             BlockPos mid = new BlockPos((b.minX() + b.maxX()) / 2, b.minY() + 1, (b.minZ() + b.maxZ()) / 2);
-            int k = el.indexOf("boombox:estadio_");
+            int k = el.indexOf("resenhacraft:estadio_");
             if (k >= 0) {
                 stadium = mid;
                 char c = el.length() > k + 16 ? el.charAt(k + 16) : '1';
                 style = Character.isDigit(c) ? c - '1' : 0;
-            } else if (el.contains("boombox:varzea")) {
+            } else if (el.contains("resenhacraft:varzea")) {
                 varzea = mid;
             }
         }

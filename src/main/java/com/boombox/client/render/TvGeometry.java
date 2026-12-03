@@ -27,6 +27,11 @@ public final class TvGeometry {
     }
 
     public static void draw(SpeakerType t, PoseStack.Pose pose, VertexConsumer vc, int light, int overlay, float bass, float treble, SpeakerSettings st) {
+        draw(t, pose, vc, light, overlay, bass, treble, st, false);
+    }
+
+    /** hasVideo: tem imagem na tela, então não desenha o equalizador por cima dela. */
+    public static void draw(SpeakerType t, PoseStack.Pose pose, VertexConsumer vc, int light, int overlay, float bass, float treble, SpeakerSettings st, boolean hasVideo) {
         Geo c = new Geo(pose, vc, light, overlay, 8);
         float[] s = screen(t);
         float x0 = s[0], y0 = s[1], x1 = s[2], y1 = s[3];
@@ -52,7 +57,7 @@ public final class TvGeometry {
         c.glow(playing ? 0xFF30E060 : 0xFFE03030);
         c.box(x1 - 1.6f, y0 - 0.65f, FRONT - 0.08f, x1 - 1.0f, y0 - 0.3f, FRONT, LED);
         c.reset();
-        if (playing) equalizer(c, x0, y0, x1, y1, bass, treble, st);
+        if (playing && !hasVideo) equalizer(c, x0, y0, x1, y1, bass, treble, st);
     }
 
     /** Barras que pulam com o som (música sem imagem); o vídeo, quando tem, é desenhado por cima. */

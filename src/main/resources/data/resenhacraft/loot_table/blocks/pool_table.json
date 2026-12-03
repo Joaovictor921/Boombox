@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "resenhacraft:pool_table"
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        },
+        {
+          "condition": "minecraft:block_state_property",
+          "block": "resenhacraft:pool_table",
+          "properties": {
+            "part": "0"
+          }
+        }
+      ]
+    }
+  ],
+  "random_sequence": "resenhacraft:blocks/pool_table"
+}

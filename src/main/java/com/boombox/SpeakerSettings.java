@@ -12,7 +12,7 @@ import java.util.UUID;
 
 /**
  * Configurações da caixa que não são a música: luzes, cor do gabinete, dono e Modo DJ.
- * Ficam no bloco e no item (componente "boombox:settings").
+ * Ficam no bloco e no item (componente "resenhacraft:settings").
  *
  * @param light     modo das luzes (LIGHT_RAINBOW, LIGHT_FIXED, LIGHT_BEAT, LIGHT_OFF)
  * @param color     índice da cor fixa em {@link #COLORS}

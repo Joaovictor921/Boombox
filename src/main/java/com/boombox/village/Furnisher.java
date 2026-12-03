@@ -35,7 +35,7 @@ public final class Furnisher {
 
     private static final Direction[] H = {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
 
-    /** A casa precisa de móveis? (sem cama, ou quase nada de móvel) */
+    /** A casa pode precisar de móveis? (a decisão de verdade é por cômodo, em {@link #furnish}) */
     public static boolean needs(List<StructureTemplate.StructureBlockInfo> blocks) {
         int beds = 0, furn = 0;
         for (var i : blocks) {
@@ -45,7 +45,7 @@ public final class Furnisher {
             if (n.contains("chest") || n.contains("barrel") || n.contains("crafting") || n.contains("furnace") || n.contains("smoker")
                     || n.contains("bookshelf") || n.contains("cauldron") || n.contains("bed") || n.startsWith("potted")) furn++;
         }
-        return beds == 0 || furn < 12;
+        return true;
     }
 
     /** Móveis para pôr na casa (posição dentro do molde → bloco). */
@@ -93,28 +93,82 @@ public final class Furnisher {
         }
         rooms.sort((a, b) -> b.size() - a.size());
         Ctx ctx = new Ctx(occ, floor, blocked, out);
+        // 4.1: só mobilia cômodo vazio; o que a casa já tem (sala, cozinha, quarto) não se repete
+        boolean hasLiving = false, hasKitchen = false, hasBed = false;
+        for (BlockState st : occ.values()) {
+            String n = BuiltInRegistries.BLOCK.getKey(st.getBlock()).getPath();
+            if (st.getBlock() instanceof BedBlock) hasBed = true;
+            if (n.contains("sofa") || n.startsWith("tv_") || n.equals("painel_tv")) hasLiving = true;
+            if (n.contains("furnace") || n.contains("smoker") || n.contains("crafting") || n.contains("cauldron")) hasKitchen = true;
+        }
         int bedrooms = 0;
-        for (int r = 0; r < rooms.size() && r < 24; r++) {
+        for (int r = 0, done = 0; r < rooms.size() && done < 24; r++) {
             List<BlockPos> room = rooms.get(r);
+            if (!emptyRoom(occ, room)) continue;
             Set<Long> cells = new HashSet<>();
             for (BlockPos p : room) cells.add(p.asLong());
-            if (rooms.size() == 1) {
+            int before = out.size();
+            if (!hasLiving && room.size() >= 12) {
                 living(ctx, room, cells);
+                if (out.size() > before) hasLiving = true;
+                if (!hasKitchen && room.size() > 60) { int k = out.size(); kitchen(ctx, room, cells); if (out.size() > k) hasKitchen = true; }
+                if (!hasBed && rooms.size() == 1) { int k = out.size(); bedroom(ctx, room, cells, 0); if (out.size() > k) hasBed = true; }
+            } else if (!hasKitchen && room.size() >= 10) {
                 kitchen(ctx, room, cells);
-                bedroom(ctx, room, cells, 0);
-            } else if (r == 0) {
-                living(ctx, room, cells);
-                if (room.size() > 60) kitchen(ctx, room, cells);
-            } else if (r == 1) {
-                kitchen(ctx, room, cells);
-            } else if (bedrooms < 8) {
-                bedroom(ctx, room, cells, bedrooms++);
+                if (out.size() > before) hasKitchen = true;
+            } else if (bedrooms < 8 && room.size() >= 9) {
+                bedroom(ctx, room, cells, bedrooms);
+                if (out.size() > before) { bedrooms++; hasBed = true; }
             } else {
                 storage(ctx, room, cells);
             }
-            light(ctx, room);
+            if (out.size() > before) {
+                light(ctx, room);
+                done++;
+            }
+        }
+        // casa sem cama nenhuma: põe ao menos um quarto, no maior cômodo onde couber (mesmo que não esteja vazio)
+        if (!hasBed) {
+            for (List<BlockPos> room : rooms) {
+                Set<Long> cells = new HashSet<>();
+                for (BlockPos p : room) cells.add(p.asLong());
+                int before = out.size();
+                bedroom(ctx, room, cells, bedrooms);
+                if (out.size() > before) break;
+            }
         }
         return out;
+    }
+
+    /** Cômodo vazio: quase nada de móvel encostado nele (na altura do chão e da cabeça). */
+    static boolean emptyRoom(Map<Long, BlockState> occ, List<BlockPos> room) {
+        Set<Long> cells = new HashSet<>();
+        for (BlockPos p : room) cells.add(p.asLong());
+        Set<Long> deco = new HashSet<>();
+        for (BlockPos p : room) {
+            for (Direction d : H) {
+                for (int dy = 0; dy <= 1; dy++) {
+                    BlockPos n = p.relative(d).above(dy);
+                    if (cells.contains(n.asLong())) continue;
+                    BlockState st = occ.get(n.asLong());
+                    if (st != null && furniture(st)) deco.add(n.asLong());
+                }
+            }
+        }
+        return deco.size() < Math.max(2, room.size() / 20);
+    }
+
+    /** Bloco que conta como móvel/decoração de dentro de casa. */
+    static boolean furniture(BlockState st) {
+        Block b = st.getBlock();
+        if (b instanceof BedBlock) return true;
+        String n = BuiltInRegistries.BLOCK.getKey(b).getPath();
+        String[] keys = {"chest", "barrel", "crafting", "furnace", "smoker", "cauldron", "bookshelf", "potted", "flower_pot", "carpet", "banner",
+                "lectern", "loom", "anvil", "brewing", "composter", "jukebox", "note_block",
+                "sofa", "mesa", "cadeira", "tv_", "painel", "cartography", "fletching", "smithing", "grindstone", "stonecutter", "shelf",
+                "decorated_pot", "chair", "table"};
+        for (String k : keys) if (n.contains(k)) return true;
+        return false;
     }
 
     private record Ctx(Map<Long, BlockState> occ, Set<Long> floor, Set<Long> blocked, Map<BlockPos, BlockState> out) {

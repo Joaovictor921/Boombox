@@ -80,7 +80,7 @@ public final class StadiumRepair {
         BoundingBox first = start.getPieces().get(0).getBoundingBox();
         BlockPos pivot = new BlockPos(first.getCenter().getX(), first.minY(), first.getCenter().getZ());
         for (StructurePiece pc : start.getPieces()) {
-            if (!(pc instanceof PoolElementStructurePiece pe) || !pe.getElement().toString().contains("boombox:")) continue;
+            if (!(pc instanceof PoolElementStructurePiece pe) || !pe.getElement().toString().contains("resenhacraft:")) continue;
             BoundingBox b = pc.getBoundingBox();
             for (int x = b.minX() >> 4; x <= b.maxX() >> 4; x++) {
                 for (int z = b.minZ() >> 4; z <= b.maxZ() >> 4; z++) {
@@ -93,7 +93,7 @@ public final class StadiumRepair {
                     ChunkPos cp = new ChunkPos(x, z);
                     BoundingBox box = new BoundingBox(cp.getMinBlockX(), sl.getMinY(), cp.getMinBlockZ(), cp.getMaxBlockX(), sl.getMaxY(), cp.getMaxBlockZ());
                     for (StructurePiece other : start.getPieces()) {
-                        if (other instanceof PoolElementStructurePiece op && op.getElement().toString().contains("boombox:")
+                        if (other instanceof PoolElementStructurePiece op && op.getElement().toString().contains("resenhacraft:")
                                 && other.getBoundingBox().intersects(box)) {
                             other.postProcess(sl, sl.structureManager(), sl.getChunkSource().getGenerator(),
                                     RandomSource.create(sl.getSeed() ^ cp.pack()), box, cp, pivot);

@@ -44,7 +44,7 @@ public final class Playlists {
     private Playlists() {}
 
     public static Path dir() {
-        Path d = Minecraft.getInstance().gameDirectory.toPath().resolve("boombox_playlists");
+        Path d = com.boombox.BoomboxMod.dataDir(Minecraft.getInstance().gameDirectory.toPath(), "boombox_playlists", "resenhacraft_playlists");
         try {
             Files.createDirectories(d);
         } catch (IOException ignored) {}

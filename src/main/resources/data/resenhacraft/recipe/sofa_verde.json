@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "W  ",
+    "WWW",
+    "P P"
+  ],
+  "key": {
+    "W": "minecraft:green_wool",
+    "P": "minecraft:dark_oak_planks"
+  },
+  "result": {
+    "id": "resenhacraft:sofa_verde",
+    "count": 2
+  }
+}

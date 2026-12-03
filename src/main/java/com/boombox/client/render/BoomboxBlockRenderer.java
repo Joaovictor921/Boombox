@@ -71,7 +71,7 @@ public class BoomboxBlockRenderer implements BlockEntityRenderer<BoomboxBlockEnt
         poseStack.rotateDegrees(Axis.YP, 180f - state.facing.toYRot());
         poseStack.translate(-0.5f, 0f, -0.5f);
         SpeakerRendering.submit(state.type, poseStack, collector, state.lightCoords, OverlayTexture.NO_OVERLAY,
-                state.bass, state.treble, state.settings);
+                state.bass, state.treble, 0f, state.settings, state.type.isTv() && state.video != null);
         if (state.type.isTv() && state.video != null) TvGeometry.video(state.type, state.video, poseStack, collector);
         poseStack.popPose();
     }

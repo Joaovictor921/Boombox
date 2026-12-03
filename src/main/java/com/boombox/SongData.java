@@ -11,7 +11,7 @@ import java.util.List;
 
 /**
  * O que uma boombox está tocando, a fila e as configurações. Fica no bloco e também no item
- * (componente "boombox:song"), então tudo continua quando você pega ou coloca a boombox.
+ * (componente "resenhacraft:song"), então tudo continua quando você pega ou coloca a boombox.
  *
  * @param startMs     horário (relógio do servidor) em que a música está no ponto 0 — pode estar no futuro,
  *                    para todos terem tempo de carregar e começarem juntos do início

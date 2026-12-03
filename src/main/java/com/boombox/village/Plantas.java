@@ -91,6 +91,8 @@ public final class Plantas {
         public List<StructureTemplate.StructureBlockInfo> blocks = List.of();
         public final Map<Item, Integer> materials = new LinkedHashMap<>();
         public int price, lot, total;
+        /** Quantos móveis o pedreiro pôs (casa que veio vazia); 0 = já veio mobiliada. */
+        public int furnishedPieces;
         byte[] preview;
     }
 
@@ -99,7 +101,47 @@ public final class Plantas {
 
     public static Path localDir(MinecraftServer server) {
         String env = System.getenv("BOOMBOX_CASAS_DIR");
-        return env != null ? Path.of(env) : server.getServerDirectory().resolve("boombox").resolve("casas");
+        return env != null ? Path.of(env) : com.boombox.BoomboxMod.dataDir(server.getServerDirectory(), "boombox", "resenhacraft").resolve("casas");
+    }
+
+    /** Casa sem móveis: devolve o molde com a mobília do pedreiro (sala, cozinha, quartos). added[0] = quantos blocos pôs. */
+    static StructureTemplate furnishIfEmpty(ServerLevel sl, StructureTemplate t, int[] added) {
+        var infos = ((StructureTemplateAccessor) t).boombox$palettes();
+        if (infos.isEmpty() || !Furnisher.needs(infos.get(0).blocks())) return t;
+        var add = Furnisher.furnish(infos.get(0).blocks(), t.getSize().getX(), t.getSize().getY(), t.getSize().getZ());
+        if (add.isEmpty()) return t;
+        CompoundTag t2 = t.save(new CompoundTag());
+        ListTag pal = t2.getListOrEmpty("palette"), blocks = t2.getListOrEmpty("blocks"), keep = new ListTag();
+        for (Tag bt : blocks) {
+            if (!(bt instanceof CompoundTag bc)) continue;
+            ListTag ps = bc.getListOrEmpty("pos");
+            BlockPos bp = new BlockPos(ps.getIntOr(0, 0), ps.getIntOr(1, 0), ps.getIntOr(2, 0));
+            if (!add.containsKey(bp)) keep.add(bc);
+        }
+        Map<String, Integer> idx = new HashMap<>();
+        for (var e : add.entrySet()) {
+            CompoundTag st = net.minecraft.nbt.NbtUtils.writeBlockState(e.getValue());
+            Integer k = idx.get(st.toString());
+            if (k == null) {
+                k = pal.size();
+                pal.add(st);
+                idx.put(st.toString(), k);
+            }
+            CompoundTag b = new CompoundTag();
+            ListTag pos = new ListTag();
+            pos.add(IntTag.valueOf(e.getKey().getX()));
+            pos.add(IntTag.valueOf(e.getKey().getY()));
+            pos.add(IntTag.valueOf(e.getKey().getZ()));
+            b.put("pos", pos);
+            b.putInt("state", k);
+            keep.add(b);
+        }
+        t2.put("palette", pal);
+        t2.put("blocks", keep);
+        StructureTemplate nt = new StructureTemplate();
+        nt.load(sl.registryAccess().lookupOrThrow(Registries.BLOCK), t2);
+        added[0] = add.size();
+        return nt;
     }
 
     /** Todas as plantas (as do mod e as da pasta). Carrega na primeira vez (e de novo se um arquivo mudar). */
@@ -108,7 +150,11 @@ public final class Plantas {
             if (CACHE.containsKey(b.id)) continue;
             StructureTemplate t = sl.getStructureTemplateManager().get(BoomboxMod.id("casas/" + b.id)).orElse(null);
             if (t == null) continue;
-            Planta p = build(b.id, b.name, b.style, b.credit, b.about, false, t);
+            int[] added = {0};
+            // as casas do Boombox já foram desenhadas com os móveis; as outras (kogtyv) ganham móveis nos cômodos vazios
+            if (!b.credit.equals("Boombox")) t = furnishIfEmpty(sl, t, added);
+            Planta p = build(b.id, b.name, b.style, b.credit, b.about + (added[0] > 0 ? " Mobiliada pelo pedreiro." : ""), false, t);
+            p.furnishedPieces = added[0];
             CACHE.put(p.id, p);
         }
         Path dir = localDir(sl.getServer());
@@ -136,48 +182,14 @@ public final class Plantas {
                     tag = DataFixTypes.STRUCTURE.updateToCurrentVersion(sl.getServer().getFixerUpper(), tag, ver);
                     t.load(sl.registryAccess().lookupOrThrow(Registries.BLOCK), tag);
                     // 4.0: casa vazia (sem móveis): o pedreiro mobilia (sala, cozinha, quartos)
-                    boolean furnished = false;
-                    var infos = ((StructureTemplateAccessor) t).boombox$palettes();
-                    if (!infos.isEmpty() && Furnisher.needs(infos.get(0).blocks())) {
-                        var add = Furnisher.furnish(infos.get(0).blocks(), t.getSize().getX(), t.getSize().getY(), t.getSize().getZ());
-                        if (!add.isEmpty()) {
-                            CompoundTag t2 = t.save(new CompoundTag());
-                            ListTag pal = t2.getListOrEmpty("palette"), blocks = t2.getListOrEmpty("blocks"), keep = new ListTag();
-                            for (Tag bt : blocks) {
-                                if (!(bt instanceof CompoundTag bc)) continue;
-                                ListTag ps = bc.getListOrEmpty("pos");
-                                BlockPos bp = new BlockPos(ps.getIntOr(0, 0), ps.getIntOr(1, 0), ps.getIntOr(2, 0));
-                                if (!add.containsKey(bp)) keep.add(bc);
-                            }
-                            Map<String, Integer> idx = new HashMap<>();
-                            for (var e : add.entrySet()) {
-                                CompoundTag st = net.minecraft.nbt.NbtUtils.writeBlockState(e.getValue());
-                                Integer k = idx.get(st.toString());
-                                if (k == null) {
-                                    k = pal.size();
-                                    pal.add(st);
-                                    idx.put(st.toString(), k);
-                                }
-                                CompoundTag b = new CompoundTag();
-                                ListTag pos = new ListTag();
-                                pos.add(IntTag.valueOf(e.getKey().getX()));
-                                pos.add(IntTag.valueOf(e.getKey().getY()));
-                                pos.add(IntTag.valueOf(e.getKey().getZ()));
-                                b.put("pos", pos);
-                                b.putInt("state", k);
-                                keep.add(b);
-                            }
-                            t2.put("palette", pal);
-                            t2.put("blocks", keep);
-                            t = new StructureTemplate();
-                            t.load(sl.registryAccess().lookupOrThrow(Registries.BLOCK), t2);
-                            furnished = true;
-                        }
-                    }
+                    int[] added = {0};
+                    t = furnishIfEmpty(sl, t, added);
+                    boolean furnished = added[0] > 0;
                     String name = prettyName(fn, meta[0]);
                     String credit = meta[1].isEmpty() ? "arquivo seu" : meta[1];
                     Planta p = build(id, name, "Sua pasta", credit, "Casa do arquivo " + fn + (meta[1].isEmpty() ? "" : " (de " + meta[1] + ")") + ". Só existe no seu jogo."
                             + (furnished ? " Veio sem móveis: o pedreiro mobiliou (sala com TV, cozinha e quartos)." : ""), true, t);
+                    p.furnishedPieces = added[0];
                     CACHE.put(id, p);
                     FILE_TIME.put(id, mt);
                 } catch (Exception e) {

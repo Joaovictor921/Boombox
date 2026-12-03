@@ -56,7 +56,7 @@ public final class ServerFiles {
     private ServerFiles() {}
 
     public static Path dir(MinecraftServer server) {
-        Path d = server.getServerDirectory().resolve("boombox_uploads");
+        Path d = com.boombox.BoomboxMod.dataDir(server.getServerDirectory(), "boombox_uploads", "resenhacraft_uploads");
         try {
             Files.createDirectories(d);
         } catch (IOException ignored) {}

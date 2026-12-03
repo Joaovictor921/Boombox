@@ -22,10 +22,17 @@ public final class SpeakerRendering {
     public static void submit(SpeakerType type, PoseStack poseStack, SubmitNodeCollector collector,
                               int light, int overlay, float bass, float treble, float wheelAngle,
                               SpeakerSettings settings) {
+        submit(type, poseStack, collector, light, overlay, bass, treble, wheelAngle, settings, false);
+    }
+
+    /** hasVideo: a TV está mostrando vídeo (sem equalizador na tela). */
+    public static void submit(SpeakerType type, PoseStack poseStack, SubmitNodeCollector collector,
+                              int light, int overlay, float bass, float treble, float wheelAngle,
+                              SpeakerSettings settings, boolean hasVideo) {
         SpeakerSettings st = settings == null ? SpeakerSettings.DEFAULT : settings;
         if (type.isTv()) {
             collector.submitCustomGeometry(poseStack, PartyGeometry.RENDER_TYPE,
-                    (pose, vc) -> TvGeometry.draw(type, pose, vc, light, overlay, bass, treble, st));
+                    (pose, vc) -> TvGeometry.draw(type, pose, vc, light, overlay, bass, treble, st, hasVideo));
         } else if (type.isParty()) {
             collector.submitCustomGeometry(poseStack, PartyGeometry.RENDER_TYPE,
                     (pose, vc) -> PartyGeometry.draw(type, pose, vc, light, overlay, bass, treble, wheelAngle, st));

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "resenhacraft:block/old_tv"
+    },
+    "facing=east": {
+      "model": "resenhacraft:block/old_tv",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "resenhacraft:block/old_tv",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "resenhacraft:block/old_tv",
+      "y": 270
+    }
+  }
+}

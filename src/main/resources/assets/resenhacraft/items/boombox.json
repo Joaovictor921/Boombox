@@ -1,0 +1,7 @@
+{
+  "model": {
+    "type": "minecraft:special",
+    "base": "resenhacraft:item/boombox",
+    "model": { "type": "resenhacraft:boombox" }
+  }
+}

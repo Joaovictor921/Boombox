@@ -151,9 +151,9 @@ public final class Features38 {
             for (var pc : st.getPieces()) {
                 if (!(pc instanceof PoolElementStructurePiece pe)) continue;
                 String el = pe.getElement().toString();
-                if (!el.contains("boombox:")) continue;
+                if (!el.contains("resenhacraft:")) continue;
                 for (String[] pl : PLACES) {
-                    if (!el.contains("boombox:" + pl[0])) continue;
+                    if (!el.contains("resenhacraft:" + pl[0])) continue;
                     var bc = pc.getBoundingBox().getCenter();
                     out.add(new String[]{pl[1], Integer.toString(bc.getX()), Integer.toString(bc.getZ())});
                     break;

@@ -1,0 +1,18 @@
+{
+  "parent": "resenhacraft:root",
+  "criteria": {
+    "feito": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "resenhacraft:taca_varzea"
+    },
+    "title": "Campeão da Várzea",
+    "description": "Seja campeão do campeonato da várzea jogando pelo time",
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true
+  }
+}

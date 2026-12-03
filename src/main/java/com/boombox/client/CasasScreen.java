@@ -113,7 +113,7 @@ public class CasasScreen extends Screen {
             int k = scroll + i;
             Item it = s.get(k);
             boolean sel = k == selected;
-            Button b = Button.builder(Component.literal((sel ? "§e» " : "§f") + cut(it.name, 20) + " §7" + it.lot + "²"), btn -> {
+            Button b = Button.builder(Component.literal((sel ? "§e» " : "§f") + cut(it.name, 20) + " §7" + it.size.split(" [(]")[0].replace(" ", "")), btn -> {
                 selected = k;
                 init();
             }).bounds(L, T + 34 + i * 18, 154, 17).build();
@@ -175,7 +175,7 @@ public class CasasScreen extends Screen {
         }
         int y = T + 124;
         g.text(font, "§e§l" + cur.name + " §r§7(" + cur.style + ")", L + 164, y, 0xFFFFFFFF, false);
-        g.text(font, "§fTamanho " + cur.size + " • terreno " + cur.lot + " x " + cur.lot + " • " + cur.blocks + " blocos", L + 164, y + 11, 0xFFFFFFFF, false);
+        g.text(font, "§fTamanho " + cur.size + " (o terreno é esse) • " + cur.blocks + " blocos", L + 164, y + 11, 0xFFFFFFFF, false);
         g.text(font, "§7Feita por: " + cur.credit, L + 164, y + 22, 0xFFFFFFFF, false);
         int ly = y + 34;
         for (String line : wrap("§f" + cur.about, 262)) { g.text(font, line, L + 164, ly, 0xFFFFFFFF, false); ly += 10; }

@@ -1,11 +1,12 @@
-# Boombox — mod Fabric para Minecraft 26.3
+# Resenha Craft — mod Fabric para Minecraft 26.3
 
-Uma boombox que toca músicas para todo mundo por perto, sincronizadas em tempo real.
+Caixas de som e TVs que tocam músicas e vídeos para todo mundo por perto (sincronizados em tempo real), festa, bar,
+futebol, vilas que crescem e casa própria. (Antes se chamava **Boombox**.)
 
 ## Instalação
 1. Instale o **Fabric Loader 0.19.5+** e o **Fabric API** para Minecraft 26.3.
 2. Copie `build/libs/boombox-3.1.0.jar` para a pasta `mods` **do cliente de cada jogador e do servidor**.
-3. Na primeira vez que alguém entra num mundo, o mod baixa sozinho (Windows) para `.minecraft/boombox/bin`:
+3. Na primeira vez que alguém entra num mundo, o mod baixa sozinho (Windows) para `.minecraft/resenhacraft/bin`:
    - `yt-dlp` (YouTube), `ffmpeg` (decodificar o áudio) e `deno` (o yt-dlp precisa dele para o YouTube).
    - No Linux/macOS o `ffmpeg` precisa estar instalado (`sudo apt install ffmpeg` / `brew install ffmpeg`).
 
@@ -15,12 +16,36 @@ Uma boombox que toca músicas para todo mundo por perto, sincronizadas em tempo 
 - Clique com o botão direito na boombox para abrir o menu:
   - **Tocar**: cole um link (YouTube, SoundCloud, link direto de .mp3…) e toque. Se você digitar texto em vez de link, ele pesquisa.
   - **Pesquisar**: busca no YouTube e mostra os resultados; clique em um para tocar.
-  - **Minhas músicas**: lista os arquivos em `.minecraft/boombox_musicas` (botão **Abrir pasta**).
+  - **Minhas músicas**: lista os arquivos em `.minecraft/resenhacraft_musicas` (botão **Abrir pasta**).
     Ao tocar, o arquivo é enviado ao servidor (máx. 50 MB) e os outros jogadores o baixam automaticamente.
   - **Pausar / Continuar**: pausa para todo mundo e continua do mesmo ponto.
   - **Parar**.
   - **Volume** (0–100%): vale para todos que estão ouvindo essa boombox.
 - O som é 3D: vem da boombox e diminui até sumir a ~48 blocos. Também segue o controle **Jukebox/Discos** das opções de som.
+
+## Novidades da 5.0.0
+
+### Novo nome: Resenha Craft
+- O mod agora se chama **Resenha Craft** (o nome interno passou de `boombox` para `resenhacraft`). O arquivo agora é
+  `resenhacraft-5.0.0.jar`: **tire o `boombox-*.jar` antigo** da pasta `mods`.
+- **Atenção**: por causa do nome interno novo, mundos criados com o Boombox perdem os blocos, itens e construções do
+  mod. Use num mundo novo.
+- As suas pastas são renomeadas sozinhas na primeira vez que o jogo abre, sem perder nada: `boombox_musicas` →
+  `resenhacraft_musicas`, `boombox_playlists` → `resenhacraft_playlists`, `boombox` → `resenhacraft` (programas e
+  casas do Litematica) e, no servidor, `boombox_uploads` → `resenhacraft_uploads`.
+- A caixa de som "Boombox" continua com esse nome: só o mod mudou de nome.
+
+### Correções
+- **TV com vídeo**: quando aparece a imagem na tela, o equalizador some (antes as barras ficavam por cima do vídeo).
+- **Casa no morro**: o chão da casa fica na **altura do bloco em que você clicou**; o pedreiro aplaina o morro nessa
+  altura (corta o que está acima e aterra o que está abaixo, com rampas em volta). Se o clique cair no fundo de um rio
+  ou lago, vale a superfície da água.
+- **Terreno do tamanho exato da casa**: o pedreiro não limpa mais um quadrado grande em volta; o terreno marcado (e o
+  que ele limpa e aplaina) é só o chão da própria casa. Em volta fica uma calçada de um bloco no nível da porta e, no
+  morro, as rampas. Na água, a ilha também tem só o tamanho da casa. O catálogo mostra o tamanho de cada casa.
+- **Todas as casas revisadas**: cada cômodo vazio ganha móveis (sala com sofá e TV, cozinha com mesa de jantar, quarto
+  com cama), sem repetir o que a casa já tem. Vale para as casas kogtyv e para as suas do Litematica; toda casa fica com
+  pelo menos uma cama. As dez casas do Boombox já vêm mobiliadas e não mudam.
 
 ## Novidades da 4.1.0
 
@@ -52,7 +77,7 @@ Uma boombox que toca músicas para todo mundo por perto, sincronizadas em tempo 
 - **24 casas no mod**: dez casas do Boombox, todas com móveis (Casinha de Praia, Casa Tropical, Casa Colonial,
   Sobrado de Tijolinho, Chalé de Madeira, Casa de Pedra, Casa Minimalista, Casa Moderna, Casa de Fazenda e Mansão) e
   catorze casas do pacote kogtyv (persas, europeias e do deserto, licença MIT).
-- **Suas casas do Litematica**: ponha arquivos `.litematic` (ou `.nbt`) na pasta `boombox/casas` da instância e
+- **Suas casas do Litematica**: ponha arquivos `.litematic` (ou `.nbt`) na pasta `resenhacraft/casas` da instância e
   elas aparecem no catálogo, com imagem, preço, materiais e blocos-guia. Ficam só no seu jogo. Casa que vem vazia
   (sem móveis) o pedreiro mobilia sozinho: sala com sofá e TV, cozinha com mesa de jantar e quartos com cama.
 - **Vila que cresce**: todo dia do jogo a vila ganha um aldeão novo e, de vez em quando, o pedreiro levanta uma casa
@@ -727,8 +752,8 @@ corta no barco.
 - **Playlists**: na aba **Playlists**, digite um nome no campo de cima e clique **+ Nova**. Dentro dela:
   **▶ Tudo**, **Aleatório**, **+ Tocando** (adiciona a música atual), **+ Link** (adiciona o link do campo),
   **▲▼** para reordenar e **✕** para tirar. Nos resultados da pesquisa, **+PL** adiciona na última playlist aberta
-  (ou em "Favoritas"). Suas músicas da pasta `boombox_musicas` também podem entrar em playlists.
-- As playlists ficam salvas em `.minecraft/boombox_playlists/<nome>.txt`, uma música por linha
+  (ou em "Favoritas"). Suas músicas da pasta `resenhacraft_musicas` também podem entrar em playlists.
+- As playlists ficam salvas em `.minecraft/resenhacraft_playlists/<nome>.txt`, uma música por linha
   (`link | título | duração`), e são lidas quando o jogo abre. Dá para editar ou compartilhar esses arquivos.
 
 ## Novidades da 1.2
@@ -744,7 +769,7 @@ corta no barco.
 ## Como a sincronia funciona
 O servidor guarda *qual* música e *quando* começou (relógio do servidor). Cada cliente toca a música
 por streaming direto do YouTube (sem baixar o arquivo) e pula direto para o ponto certo. Se o YouTube
-bloquear o streaming, o mod baixa só o áudio para `.minecraft/boombox/cache` e toca de lá. Assim, quem chega ou se aproxima depois ouve a mesma parte que os outros.
+bloquear o streaming, o mod baixa só o áudio para `.minecraft/resenhacraft/cache` e toca de lá. Assim, quem chega ou se aproxima depois ouve a mesma parte que os outros.
 A música continua mesmo se o servidor reiniciar.
 
 ## Compilar

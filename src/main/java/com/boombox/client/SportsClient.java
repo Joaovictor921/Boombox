@@ -33,11 +33,11 @@ public final class SportsClient {
     private SportsClient() {}
 
     public static void register() {
-        SLIDE = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.boombox.carrinho", InputConstants.Type.KEYBOARD, InputConstants.KEY_R, CATEGORY));
-        POKE = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.boombox.colocar_pe", InputConstants.Type.KEYBOARD, InputConstants.KEY_G, CATEGORY));
-        SET = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.boombox.levantar", InputConstants.Type.KEYBOARD, InputConstants.KEY_V, CATEGORY));
-        LEAVE = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.boombox.sair_jogo", InputConstants.Type.KEYBOARD, InputConstants.KEY_K, CATEGORY));
-        TABLE = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.boombox.tabela", InputConstants.Type.KEYBOARD, InputConstants.KEY_J, CATEGORY));
+        SLIDE = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.resenhacraft.carrinho", InputConstants.Type.KEYBOARD, InputConstants.KEY_R, CATEGORY));
+        POKE = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.resenhacraft.colocar_pe", InputConstants.Type.KEYBOARD, InputConstants.KEY_G, CATEGORY));
+        SET = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.resenhacraft.levantar", InputConstants.Type.KEYBOARD, InputConstants.KEY_V, CATEGORY));
+        LEAVE = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.resenhacraft.sair_jogo", InputConstants.Type.KEYBOARD, InputConstants.KEY_K, CATEGORY));
+        TABLE = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.resenhacraft.tabela", InputConstants.Type.KEYBOARD, InputConstants.KEY_J, CATEGORY));
         ClientPlayNetworking.registerGlobalReceiver(Payloads.SportState.TYPE, (p, ctx) -> {
             sport = p.sport();
             league = p.league();

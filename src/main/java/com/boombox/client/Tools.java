@@ -52,7 +52,7 @@ public final class Tools {
     private Tools() {}
 
     public static Path baseDir() {
-        return Minecraft.getInstance().gameDirectory.toPath().resolve("boombox");
+        return com.boombox.BoomboxMod.dataDir(Minecraft.getInstance().gameDirectory.toPath(), "boombox", "resenhacraft");
     }
 
     public static Path binDir() {
@@ -212,7 +212,7 @@ public final class Tools {
 
     private static InputStream open(String url) throws IOException, InterruptedException {
         HttpResponse<InputStream> res = http().send(HttpRequest.newBuilder(URI.create(url))
-                .header("User-Agent", "boombox-mod").GET().build(), HttpResponse.BodyHandlers.ofInputStream());
+                .header("User-Agent", "resenhacraft-mod").GET().build(), HttpResponse.BodyHandlers.ofInputStream());
         if (res.statusCode() != 200) throw new IOException("HTTP " + res.statusCode() + " em " + url);
         return res.body();
     }

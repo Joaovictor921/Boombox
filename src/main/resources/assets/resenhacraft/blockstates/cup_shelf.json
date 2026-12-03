@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "resenhacraft:block/cup_shelf"
+    },
+    "facing=east": {
+      "model": "resenhacraft:block/cup_shelf",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "resenhacraft:block/cup_shelf",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "resenhacraft:block/cup_shelf",
+      "y": 270
+    }
+  }
+}

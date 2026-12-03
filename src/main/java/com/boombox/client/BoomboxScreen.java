@@ -330,7 +330,7 @@ public class BoomboxScreen extends Screen {
         page = 0;
         confirmDelete = false;
         if (m == Mode.LOCAL && ClientFiles.listMusic().isEmpty()) {
-            setStatus("Coloque .mp3/.ogg/.wav/.flac/.m4a na pasta boombox_musicas");
+            setStatus("Coloque .mp3/.ogg/.wav/.flac/.m4a na pasta resenhacraft_musicas");
         } else if (m == Mode.PLAYLISTS && Playlists.all().isEmpty()) {
             setStatus("Digite um nome no campo de cima e clique em \"+ Nova\"");
         } else {

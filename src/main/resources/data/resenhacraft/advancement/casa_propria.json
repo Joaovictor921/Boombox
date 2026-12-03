@@ -1,0 +1,18 @@
+{
+  "parent": "resenhacraft:root",
+  "criteria": {
+    "feito": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "minecraft:bricks"
+    },
+    "title": "Casa Própria",
+    "description": "Compre a planta com o pedreiro da vila e veja a sua casa ficar pronta",
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true
+  }
+}

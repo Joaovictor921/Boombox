@@ -71,7 +71,7 @@ public class BoomboxVisualTest implements FabricClientGameTest {
                         new BlockPos(-1248, 64, 320), 20, false);
                 var chunk = sl.getChunk(hit.getFirst().getX() >> 4, hit.getFirst().getZ() >> 4, net.minecraft.world.level.chunk.status.ChunkStatus.STRUCTURE_STARTS);
                 for (var st : chunk.getAllStarts().values()) for (var pc : st.getPieces()) {
-                    if (pc instanceof net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece pe && pe.getElement().toString().contains("boombox:varzea")) {
+                    if (pc instanceof net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece pe && pe.getElement().toString().contains("resenhacraft:varzea")) {
                         var c = pc.getBoundingBox().getCenter();
                         return c.getX() + " " + c.getZ();
                     }
@@ -145,7 +145,7 @@ public class BoomboxVisualTest implements FabricClientGameTest {
                             boolean f = false;
                             double d = 0;
                             for (var pc : st.getPieces()) {
-                                if (pc instanceof net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece pe && pe.getElement().toString().contains("boombox:varzea")) {
+                                if (pc instanceof net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece pe && pe.getElement().toString().contains("resenhacraft:varzea")) {
                                     f = true;
                                     var bb = pc.getBoundingBox();
                                     d = Math.hypot((bb.minX() + bb.maxX()) / 2.0 - p.getX(), (bb.minZ() + bb.maxZ()) / 2.0 - p.getZ());
@@ -224,6 +224,14 @@ public class BoomboxVisualTest implements FabricClientGameTest {
                 v310(ctx, server);
                 return;
             }
+            if ("interior".equals(System.getenv("BOOMBOX_QUICK"))) {
+                interior(ctx, server);
+                return;
+            }
+            if ("tvvideo".equals(System.getenv("BOOMBOX_QUICK"))) {
+                tvVideo(ctx, server);
+                return;
+            }
             if ("v41".equals(System.getenv("BOOMBOX_QUICK"))) {
                 v41(ctx, server);
                 return;
@@ -257,7 +265,7 @@ public class BoomboxVisualTest implements FabricClientGameTest {
                 server.runCommand("forceload add 70 30 150 90");
                 look(ctx, server, new Vec3(110.5, -40, 30.5), 0f, 45f);
                 ctx.waitTicks(60);
-                server.runCommand("place template boombox:varzea 80 -61 40");
+                server.runCommand("place template resenhacraft:varzea 80 -61 40");
                 ctx.waitTicks(60);
                 String setup = server.computeOnServer(s -> {
                     var bs = s.overworld().getEntities(ModEntities.BALL, e -> true);
@@ -420,7 +428,7 @@ public class BoomboxVisualTest implements FabricClientGameTest {
                 server.runCommand("forceload add -60 40 0 100");
                 look(ctx, server, new Vec3(-29.5, -55, 80.5), 160f, 30f);
                 ctx.waitTicks(60);
-                server.runCommand("place template boombox:volei_praia -40 -61 60");
+                server.runCommand("place template resenhacraft:volei_praia -40 -61 60");
                 ctx.waitTicks(60);
                 String antes = server.computeOnServer(s -> {
                     var b = s.overworld().getEntities(ModEntities.VOLLEYBALL, e -> true).get(0);
@@ -508,7 +516,7 @@ public class BoomboxVisualTest implements FabricClientGameTest {
                     return "ativo=" + b.active() + " jogadores=" + b.playerCount() + " lado da pessoa=" + b.sideOf(pl) + " " + b.info();
                 });
                 System.out.println("[BoomboxTest] vol saiu: " + sairVol);
-                server.runCommand("place template boombox:varzea_small -40 -61 0");
+                server.runCommand("place template resenhacraft:varzea_small -40 -61 0");
                 ctx.waitTicks(80);
                 String sairFut = server.computeOnServer(s -> {
                     var b = s.overworld().getEntities(ModEntities.BALL, e -> true).get(0);
@@ -534,14 +542,14 @@ public class BoomboxVisualTest implements FabricClientGameTest {
                 return;
             }
             if (System.getenv("BOOMBOX_QUICK") != null) {
-                server.runCommand("place template boombox:djleo_house " + HX + " " + HY + " " + HZ);
+                server.runCommand("place template resenhacraft:djleo_house " + HX + " " + HY + " " + HZ);
                 ctx.waitTicks(40);
                 look(ctx, server, new Vec3(HX + 21.5, HY + 6.5, HZ + 25.5), -130f, 32f);
                 ctx.waitTicks(40);
                 ctx.takeScreenshot("area_vip");
                 server.runCommand("time set noon");
-                server.runCommand("place template boombox:volei_praia -40 -61 60");
-                server.runCommand("place template boombox:casa_piscina -40 -61 90");
+                server.runCommand("place template resenhacraft:volei_praia -40 -61 60");
+                server.runCommand("place template resenhacraft:casa_piscina -40 -61 90");
                 look(ctx, server, new Vec3(-29.5, -55, 80.5), 160f, 30f);
                 for (int i = 0; i < 30; i++) {
                     ctx.waitTicks(20);
@@ -563,7 +571,7 @@ public class BoomboxVisualTest implements FabricClientGameTest {
             });
 
             // ---- casa do DJ Leo com a batida tocando em todas as caixas dela
-            server.runCommand("place template boombox:djleo_house " + HX + " " + HY + " " + HZ);
+            server.runCommand("place template resenhacraft:djleo_house " + HX + " " + HY + " " + HZ);
             ctx.waitTicks(60);
             int speakers = server.computeOnServer(s -> {
                 var level = s.overworld();
@@ -693,7 +701,7 @@ public class BoomboxVisualTest implements FabricClientGameTest {
             ctx.takeScreenshot("telao_video");
 
             // ---- bar do Seu Zé: a caixinha tem que começar sozinha com uma música da playlist do bar
-            server.runCommand("place template boombox:ze_bar 30 -61 40");
+            server.runCommand("place template resenhacraft:ze_bar 30 -61 40");
             look(ctx, server, new Vec3(33.5, -60, 44.5), -90f, 4f);
             BlockPos barSpeaker = new BlockPos(40, -59, 42);
             int bw = server.waitFor(s -> s.overworld().getBlockEntity(barSpeaker) instanceof BoomboxBlockEntity be && be.song().hasSong(), 20 * 180);
@@ -924,7 +932,7 @@ public class BoomboxVisualTest implements FabricClientGameTest {
             server.runCommand("tp @a " + (HX - 1.5) + " " + (HY + 1) + " " + (HZ + 7.5) + " -90 0");
             ctx.waitTicks(30);
             double semPulseira = server.computeOnServer(s -> s.getPlayerList().getPlayers().get(0).getX());
-            server.runCommand("give @a boombox:vip_bracelet");
+            server.runCommand("give @a resenhacraft:vip_bracelet");
             server.runCommand("tp @a " + (HX - 1.5) + " " + (HY + 1) + " " + (HZ + 7.5) + " -90 0");
             ctx.waitTicks(30);
             double comPulseira = server.computeOnServer(s -> s.getPlayerList().getPlayers().get(0).getX());
@@ -963,12 +971,12 @@ public class BoomboxVisualTest implements FabricClientGameTest {
             server.runCommand("time set 14000");
 
             // ---- 3.2: camarote VIP (segurança do camarote barra quem não tem pulseira, até depois da meia-noite)
-            server.runCommand("clear @a boombox:vip_bracelet");
+            server.runCommand("clear @a resenhacraft:vip_bracelet");
             server.runCommand("gamemode survival @a");
             server.runCommand("tp @a " + (HX + 6.5) + " " + (HY + 1) + " " + (HZ + 5.0) + " 0 0");
             ctx.waitTicks(30);
             double camSem = server.computeOnServer(s -> s.getPlayerList().getPlayers().get(0).getZ());
-            server.runCommand("give @a boombox:vip_bracelet");
+            server.runCommand("give @a resenhacraft:vip_bracelet");
             server.runCommand("tp @a " + (HX + 6.5) + " " + (HY + 1) + " " + (HZ + 6.8) + " 0 0");
             ctx.waitTicks(30);
             double camCom = server.computeOnServer(s -> s.getPlayerList().getPlayers().get(0).getZ());
@@ -995,7 +1003,7 @@ public class BoomboxVisualTest implements FabricClientGameTest {
             look(ctx, server, new Vec3(HX + 15.5, HY + 7, HZ + 27.5), 180f, 35f);
             ctx.waitTicks(40);
             ctx.takeScreenshot("lounge");
-            server.runCommand("item replace entity @p weapon.offhand with boombox:glow_bracelet");
+            server.runCommand("item replace entity @p weapon.offhand with resenhacraft:glow_bracelet");
             server.runCommand("item replace entity @p weapon.mainhand with minecraft:air");
             look(ctx, server, new Vec3(HX + 14.5, HY + 1, HZ + 7.5), 0f, 0f);
             ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
@@ -1012,8 +1020,8 @@ public class BoomboxVisualTest implements FabricClientGameTest {
             ctx.runOnClient(mc -> { if (!mc.gui.hud.isHidden()) mc.gui.hud.toggle(); });
 
             // fone de ouvido na cabeça (aparece para os outros)
-            server.runCommand("item replace entity @p armor.head with boombox:headphones");
-            server.runCommand("item replace entity @p weapon.mainhand with boombox:boombox");
+            server.runCommand("item replace entity @p armor.head with resenhacraft:headphones");
+            server.runCommand("item replace entity @p weapon.mainhand with resenhacraft:boombox");
             look(ctx, server, new Vec3(HX - 8.5, HY + 1, HZ - 6.5), 0f, 0f);
             ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
             ctx.waitTicks(20);
@@ -1038,7 +1046,7 @@ public class BoomboxVisualTest implements FabricClientGameTest {
             ctx.takeScreenshot("carnaval");
 
             // arraiá
-            server.runCommand("place template boombox:arraia -40 -61 0");
+            server.runCommand("place template resenhacraft:arraia -40 -61 0");
             ctx.waitTicks(20);
             look(ctx, server, new Vec3(-43.5, -57, -4.5), -40f, 22f);
             ctx.waitTicks(30);
@@ -1049,8 +1057,8 @@ public class BoomboxVisualTest implements FabricClientGameTest {
             ctx.takeScreenshot("house_outside");
 
             // ---- 3.2: praia, pagode na laje e réveillon
-            server.runCommand("place template boombox:beach_hut -40 -61 30");
-            server.runCommand("place template boombox:pagode_laje -40 -61 60");
+            server.runCommand("place template resenhacraft:beach_hut -40 -61 30");
+            server.runCommand("place template resenhacraft:pagode_laje -40 -61 60");
             ctx.waitTicks(20);
             look(ctx, server, new Vec3(-44.5, -56.5, 25.5), -35f, 25f);
             ctx.waitTicks(30);
@@ -1091,9 +1099,9 @@ public class BoomboxVisualTest implements FabricClientGameTest {
             look(ctx, server, new Vec3(56.5, -57, -35.5), -40f, 25f);
             ctx.waitTicks(20);
             ctx.takeScreenshot("aniversario");
-            server.runCommand("place template boombox:quermesse 80 -61 0");
-            server.runCommand("place template boombox:feira 80 -61 20");
-            server.runCommand("place template boombox:varzea 80 -61 40");
+            server.runCommand("place template resenhacraft:quermesse 80 -61 0");
+            server.runCommand("place template resenhacraft:feira 80 -61 20");
+            server.runCommand("place template resenhacraft:varzea 80 -61 40");
             ctx.waitTicks(20);
             look(ctx, server, new Vec3(77.5, -55, -4.5), -40f, 28f);
             ctx.waitTicks(30);
@@ -1167,7 +1175,7 @@ public class BoomboxVisualTest implements FabricClientGameTest {
             ctx.waitTicks(20);
             ctx.takeScreenshot("varzea_gol");
             // copos: dá alguns e põe na prateleira
-            server.runCommand("setblock 59 -59 -10 boombox:cup_shelf[facing=north]");
+            server.runCommand("setblock 59 -59 -10 resenhacraft:cup_shelf[facing=north]");
             String copos = server.computeOnServer(s -> {
                 var pl = s.getPlayerList().getPlayers().get(0);
                 int n = 0;
@@ -1186,7 +1194,7 @@ public class BoomboxVisualTest implements FabricClientGameTest {
 
             // =============================================================== 3.4
             // ---- petiscos na mesa
-            server.runCommand("setblock 64 -60 -10 boombox:plastic_table[facing=north]");
+            server.runCommand("setblock 64 -60 -10 resenhacraft:plastic_table[facing=north]");
             server.runCommand("fill 63 -61 -12 69 -61 -8 minecraft:stone");
             String petiscos = server.computeOnServer(s -> {
                 if (!(s.overworld().getBlockEntity(new BlockPos(64, -60, -10)) instanceof com.boombox.bar.PlasticTableBlockEntity t)) return "sem mesa";
@@ -1195,10 +1203,10 @@ public class BoomboxVisualTest implements FabricClientGameTest {
                 t.put(new net.minecraft.world.item.ItemStack(com.boombox.ModBlocks.BEER));
                 return "mesa com " + t.items.stream().filter(i -> !i.isEmpty()).count() + " coisas";
             });
-            server.runCommand("setblock 66 -60 -10 boombox:plastic_table[facing=north]");
+            server.runCommand("setblock 66 -60 -10 resenhacraft:plastic_table[facing=north]");
             server.computeOnServer(s -> s.overworld().getBlockEntity(new BlockPos(66, -60, -10)) instanceof com.boombox.bar.PlasticTableBlockEntity t
                     && t.put(new net.minecraft.world.item.ItemStack(com.boombox.bar.Blocks34.CALABRESA)));
-            server.runCommand("setblock 68 -60 -10 boombox:plastic_table[facing=north]");
+            server.runCommand("setblock 68 -60 -10 resenhacraft:plastic_table[facing=north]");
             server.computeOnServer(s -> s.overworld().getBlockEntity(new BlockPos(68, -60, -10)) instanceof com.boombox.bar.PlasticTableBlockEntity t
                     && t.put(new net.minecraft.world.item.ItemStack(com.boombox.bar.Blocks34.FRANGO)));
             System.out.println("[BoomboxTest] petiscos: " + petiscos);
@@ -1209,13 +1217,13 @@ public class BoomboxVisualTest implements FabricClientGameTest {
 
             // ---- neon personalizado e pôster
             server.runCommand("fill 72 -60 -8 78 -57 -8 minecraft:dark_oak_planks");
-            server.runCommand("setblock 73 -59 -9 boombox:neon_sign[facing=north]");
-            server.runCommand("setblock 77 -59 -9 boombox:neon_sign[facing=north]");
+            server.runCommand("setblock 73 -59 -9 resenhacraft:neon_sign[facing=north]");
+            server.runCommand("setblock 77 -59 -9 resenhacraft:neon_sign[facing=north]");
             server.runOnServer(s -> {
                 if (s.overworld().getBlockEntity(new BlockPos(73, -59, -9)) instanceof com.boombox.bar.NeonSignBlockEntity be) be.set("BAR DO ZÉ", 0, false);
                 if (s.overworld().getBlockEntity(new BlockPos(77, -59, -9)) instanceof com.boombox.bar.NeonSignBlockEntity be) be.set("ABERTO", com.boombox.bar.NeonSignBlockEntity.RAINBOW, true);
             });
-            server.runCommand("summon minecraft:painting 75 -59 -9 {variant:\"boombox:poster_luau\",facing:2b}");
+            server.runCommand("summon minecraft:painting 75 -59 -9 {variant:\"resenhacraft:poster_luau\",facing:2b}");
             long posters = server.computeOnServer(s -> (long) s.overworld().getEntitiesOfClass(net.minecraft.world.entity.decoration.painting.Painting.class,
                     new net.minecraft.world.phys.AABB(70, -62, -12, 80, -55, -6)).size());
             System.out.println("[BoomboxTest] neon e pôster: pôsteres=" + posters);
@@ -1275,7 +1283,7 @@ public class BoomboxVisualTest implements FabricClientGameTest {
 
             // ---- vôlei de praia
             server.runCommand("time set noon");
-            server.runCommand("place template boombox:volei_praia -40 -61 60");
+            server.runCommand("place template resenhacraft:volei_praia -40 -61 60");
             ctx.waitTicks(60);
             server.runOnServer(s -> {
                 var bs = s.overworld().getEntities(ModEntities.VOLLEYBALL, e -> true);
@@ -1299,7 +1307,7 @@ public class BoomboxVisualTest implements FabricClientGameTest {
             System.out.println("[BoomboxTest] vôlei: " + volei2);
 
             // ---- casa com piscina e boia de flamingo
-            server.runCommand("place template boombox:casa_piscina -40 -61 90");
+            server.runCommand("place template resenhacraft:casa_piscina -40 -61 90");
             ctx.waitTicks(60);
             String piscina = server.computeOnServer(s -> {
                 var floats = s.overworld().getEntities(ModEntities.POOL_FLOAT, e -> true);
@@ -1445,7 +1453,7 @@ public class BoomboxVisualTest implements FabricClientGameTest {
         server.runCommand("forceload add 70 30 150 90");
         look(ctx, server, new Vec3(110.5, -40, 30.5), 0f, 45f);
         ctx.waitTicks(60);
-        server.runCommand("place template boombox:varzea 80 -61 40");
+        server.runCommand("place template resenhacraft:varzea 80 -61 40");
         ctx.waitTicks(60);
         say("copa fut setup: " + server.computeOnServer(s -> {
             var b = s.overworld().getEntities(ModEntities.BALL, e -> true).get(0);
@@ -1564,7 +1572,7 @@ public class BoomboxVisualTest implements FabricClientGameTest {
         server.runCommand("forceload add -60 40 0 100");
         look(ctx, server, new Vec3(-29.5, -55, 72.5), 160f, 30f);
         ctx.waitTicks(40);
-        server.runCommand("place template boombox:volei_praia -40 -61 60");
+        server.runCommand("place template resenhacraft:volei_praia -40 -61 60");
         ctx.waitTicks(60);
         server.runOnServer(s -> {
             var v = s.overworld().getEntities(ModEntities.VOLLEYBALL, e -> true).get(0);
@@ -1592,7 +1600,7 @@ public class BoomboxVisualTest implements FabricClientGameTest {
 
         // ---- 4) sinuca: chave de 8 e o quadro na parede
         server.runCommand("forceload add 20 30 70 90");
-        server.runCommand("place template boombox:ze_bar 30 -61 40");
+        server.runCommand("place template resenhacraft:ze_bar 30 -61 40");
         ctx.waitTicks(60);
         String sin = server.computeOnServer(s -> {
             var pl = s.getPlayerList().getPlayers().get(0);
@@ -1634,7 +1642,7 @@ public class BoomboxVisualTest implements FabricClientGameTest {
         server.runCommand("forceload add 40 0 170 110");
         look(ctx, server, new Vec3(110.5, -40, 30.5), 0f, 45f);
         ctx.waitTicks(60);
-        server.runCommand("place template boombox:varzea 80 -61 40");
+        server.runCommand("place template resenhacraft:varzea 80 -61 40");
         ctx.waitTicks(260); // o organizador e o narrador aparecem
         say("v38 narrador: " + server.computeOnServer(s -> {
             var narr = s.overworld().getEntities(ModEntities.RAVER, r -> r.role() == com.boombox.entity.RaverRoles.NARRADOR);
@@ -1920,7 +1928,7 @@ public class BoomboxVisualTest implements FabricClientGameTest {
         server.runCommand("forceload add 70 30 150 90");
         look(ctx, server, new Vec3(110.5, -40, 30.5), 0f, 45f);
         ctx.waitTicks(60);
-        server.runCommand("place template boombox:varzea 80 -61 40");
+        server.runCommand("place template resenhacraft:varzea 80 -61 40");
         ctx.waitTicks(60);
         server.runOnServer(s -> {
             var pl = s.getPlayerList().getPlayers().get(0);
@@ -2105,7 +2113,7 @@ public class BoomboxVisualTest implements FabricClientGameTest {
         server.runCommand("forceload add -60 40 0 100");
         look(ctx, server, new Vec3(-29.5, -55, 72.5), 160f, 30f);
         ctx.waitTicks(40);
-        server.runCommand("place template boombox:volei_praia -40 -61 60");
+        server.runCommand("place template resenhacraft:volei_praia -40 -61 60");
         ctx.waitTicks(60);
         say("v37 vôlei contra: " + server.computeOnServer(s -> {
             var v = s.overworld().getEntities(ModEntities.VOLLEYBALL, e -> true).get(0);
@@ -2120,7 +2128,7 @@ public class BoomboxVisualTest implements FabricClientGameTest {
         }));
         // ---- sinuca: duas pessoas na chave, jogador contra jogador na semi
         server.runCommand("forceload add 20 30 70 90");
-        server.runCommand("place template boombox:ze_bar 30 -61 40");
+        server.runCommand("place template resenhacraft:ze_bar 30 -61 40");
         ctx.waitTicks(60);
         say("v37 sinuca: " + server.computeOnServer(s -> {
             var pl = s.getPlayerList().getPlayers().get(0);
@@ -2302,10 +2310,13 @@ public class BoomboxVisualTest implements FabricClientGameTest {
                 if (c == null) return "nenhum terreno";
                 pl.teleportTo(sl, c.getX() + 0.5, c.getY() + 3, c.getZ() + pla.lot / 2 + 4.5, java.util.Set.of(), 180f, 30f, true);
                 pl.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, findPlanta(pl));
-                BlockPos click = new BlockPos(c.getX(), c.getY() - 1, c.getZ() + pla.lot / 2);
+                var fp0 = com.boombox.village.Casas.footprint(pla, BlockPos.ZERO, net.minecraft.core.Direction.SOUTH);
+                BlockPos click = new BlockPos(c.getX(), c.getY() - 1, c.getZ() + fp0.getZSpan() / 2 + 1);
+                BlockPos cc = click.relative(net.minecraft.core.Direction.NORTH, fp0.getZSpan() / 2 + 1).above();
+                String why = com.boombox.village.Casas.check(sl, com.boombox.village.Casas.footprint(pla, cc, net.minecraft.core.Direction.SOUTH), false);
                 com.boombox.village.Casas.useOn(pl, click);
                 com.boombox.village.Casas.useOn(pl, click);
-                return "terreno " + c.toShortString() + " " + com.boombox.village.Casas.obrasInfo(s);
+                return "terreno " + c.toShortString() + " check=" + why + " dir=" + pl.getDirection() + " " + com.boombox.village.Casas.obrasInfo(s);
             });
             System.out.println("[BoomboxTest] v40 sozinho: " + r2);
             ctx.waitTicks(120);
@@ -2486,6 +2497,60 @@ public class BoomboxVisualTest implements FabricClientGameTest {
         return net.minecraft.world.item.ItemStack.EMPTY;
     }
 
+    /** Revisão: o que cada casa tem por dentro (camas, sofá, TV, mesa, baús...) e quantos móveis o pedreiro pôs. */
+    private static void interior(ClientGameTestContext ctx, TestServerContext server) {
+        String rep = server.computeOnServer(s -> {
+            StringBuilder sb = new StringBuilder();
+            for (var pl : com.boombox.village.Plantas.all(s.overworld())) {
+                int beds = 0, sofa = 0, tv = 0, mesa = 0, cadeira = 0, chest = 0, cozinha = 0, luz = 0, tapete = 0, outros = 0;
+                for (var i : pl.blocks) {
+                    var b = i.state().getBlock();
+                    String n = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(b).toString();
+                    if (b instanceof net.minecraft.world.level.block.BedBlock) beds++;
+                    else if (n.contains("sofa")) sofa++;
+                    else if (n.contains(":tv_") || n.contains("painel_tv") || n.contains("old_tv")) tv++;
+                    else if (n.contains("mesa") || n.contains("table") && !n.contains("crafting")) mesa++;
+                    else if (n.contains("cadeira") || n.contains("chair") || n.contains("stair") && false) cadeira++;
+                    else if (n.contains("chest") || n.contains("barrel")) chest++;
+                    else if (n.contains("crafting") || n.contains("furnace") || n.contains("smoker") || n.contains("cauldron")) cozinha++;
+                    else if (n.contains("lantern") || n.contains("lamp") || n.contains("torch") || n.contains("candle")) luz++;
+                    else if (n.contains("carpet")) tapete++;
+                    else if (n.contains("bookshelf") || n.startsWith("minecraft:potted") || n.contains("painting") || n.contains("lectern")) outros++;
+                }
+                sb.append(String.format("%n  %-48s mobiliou=%-4d camas=%d sofa=%d tv=%d mesa=%d cadeira=%d bau=%d cozinha=%d luz=%d tapete=%d outros=%d  (%dx%dx%d)",
+                        pl.id, pl.furnishedPieces, beds / 2, sofa, tv, mesa, cadeira, chest, cozinha, luz, tapete, outros, pl.sx, pl.sy, pl.sz));
+            }
+            return sb.toString();
+        });
+        System.out.println("[BoomboxTest] interior:" + rep);
+    }
+
+    /** TV com vídeo: a imagem aparece na tela sem o equalizador por cima. */
+    private static void tvVideo(ClientGameTestContext ctx, TestServerContext server) {
+        server.runCommand("gamemode creative @a");
+        server.runCommand("time set 18000");
+        server.runCommand("tp @a 0 -59 4");
+        ctx.waitTicks(60);
+        String yt = "https://www.youtube.com/watch?v=jNQXAC9IVRw";
+        server.runOnServer(s -> {
+            var sl = s.overworld();
+            var tv = com.boombox.ModBlocks.BLOCKS.get(com.boombox.SpeakerType.TV_LARGE).defaultBlockState().setValue(com.boombox.BoomboxBlock.FACING, net.minecraft.core.Direction.SOUTH);
+            sl.setBlock(new BlockPos(0, -60, 0), tv, 3);
+            if (sl.getBlockEntity(new BlockPos(0, -60, 0)) instanceof BoomboxBlockEntity be)
+                be.setSong(SongData.EMPTY.withSong(yt, "Me at the zoo", 19, System.currentTimeMillis() + 3000));
+        });
+        look(ctx, server, new Vec3(0.5, -59.2, 3.2), 180f, 8f);
+        int vt = -1;
+        try {
+            vt = ctx.waitFor((Minecraft mc) -> com.boombox.client.VideoManager.anyFrame(), 20 * 90);
+        } catch (AssertionError e) {
+            System.out.println("[BoomboxTest] tvvideo: o YouTube não respondeu a tempo");
+        }
+        System.out.println("[BoomboxTest] tvvideo: vídeo depois de " + vt + " ticks");
+        ctx.waitTicks(80);
+        ctx.takeScreenshot("tv_video");
+    }
+
     /** 4.1: casa em cima da água (chão + ponte) e no morro (o pedreiro corta). */
     private static void v41(ClientGameTestContext ctx, TestServerContext server) {
         server.runCommand("gamemode creative @a");
@@ -2536,14 +2601,15 @@ public class BoomboxVisualTest implements FabricClientGameTest {
             var sl = s.overworld();
             var pl = s.getPlayerList().getPlayers().get(0);
             com.boombox.village.Casas.buy(pl, "casa_de_pedra\t0");
-            int y = sl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, 700, 14);
+            // clica num bloco da encosta (z = 24); o chão da casa tem que ficar nessa altura
+            int y = sl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, 700, 24);
             pl.teleportTo(sl, 700.5, y + 2, 26.5, java.util.Set.of(), 180f, 30f, true);
             BlockPos click = new BlockPos(700, y - 1, 24);
             pl.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, findPlanta(pl));
             String ids = "";
             var r1 = com.boombox.village.Casas.useOn(pl, click);
             var r2 = com.boombox.village.Casas.useOn(pl, click);
-            return "morro y=" + y + " topo=" + sl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, 700, 0) + " cliques " + r1 + "/" + r2 + " obras: " + com.boombox.village.Casas.obrasInfo(s);
+            return "morro clique y=" + (y - 1) + " (chão esperado " + y + ") topo=" + sl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, 700, 0) + " cliques " + r1 + "/" + r2 + " obras: " + com.boombox.village.Casas.obrasInfo(s);
         });
         System.out.println("[BoomboxTest] v41 " + m);
         ctx.waitTicks(1200);
@@ -2711,7 +2777,7 @@ public class BoomboxVisualTest implements FabricClientGameTest {
         server.runCommand("time set 6000");
         server.runCommand("tp @a 46 -20 230");
         ctx.waitTicks(120);
-        server.runCommand("place template boombox:estadio_2 0 -61 200");
+        server.runCommand("place template resenhacraft:estadio_2 0 -61 200");
         ctx.waitTicks(140);
         Vec3 c = new Vec3(46.5, -60, 232.5);
         server.computeOnServer(s -> {
@@ -2805,7 +2871,7 @@ public class BoomboxVisualTest implements FabricClientGameTest {
         server.runCommand("tp @a 95 -20 290");
         ctx.waitTicks(120);
         for (int i = 0; i < 4; i++) {
-            server.runCommand("place template boombox:estadio_" + (i + 1) + " " + at[i][0] + " -61 " + at[i][1]);
+            server.runCommand("place template resenhacraft:estadio_" + (i + 1) + " " + at[i][0] + " -61 " + at[i][1]);
         }
         ctx.waitTicks(140);
         String st = server.computeOnServer(s -> {
@@ -2831,7 +2897,7 @@ public class BoomboxVisualTest implements FabricClientGameTest {
         // ---- 3.9.1: estádio da 3.9.0 (buraco do túnel no muro): a bola fecha com portão
         server.runCommand("tp @a 232 -40 230");
         ctx.waitTicks(80);
-        server.runCommand("place template boombox:estadio_antigo_teste 200 -61 200");
+        server.runCommand("place template resenhacraft:estadio_antigo_teste 200 -61 200");
         ctx.waitTicks(100);
         String tun = server.computeOnServer(s -> {
             var b = ballNear(s, new Vec3(232.5, -60, 223.5), 40, x -> x.hasGoals());
@@ -3068,7 +3134,7 @@ public class BoomboxVisualTest implements FabricClientGameTest {
                 villages++;
                 var sc = stt.getChunkPos();
                 for (var pc : stt.getPieces()) {
-                    if (!(pc instanceof net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece pe) || !pe.getElement().toString().contains("boombox:estadio")) continue;
+                    if (!(pc instanceof net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece pe) || !pe.getElement().toString().contains("resenhacraft:estadio")) continue;
                     stadiums++;
                     var b = pc.getBoundingBox();
                     int d = Math.max(Math.max(sc.x() - (b.minX() >> 4), (b.maxX() >> 4) - sc.x()), Math.max(sc.z() - (b.minZ() >> 4), (b.maxZ() >> 4) - sc.z()));
@@ -3370,7 +3436,7 @@ public class BoomboxVisualTest implements FabricClientGameTest {
 
     /** 3.8.1: segurança do camarote na frente da corda VIP; baladas antigas mudam sozinhas. */
     private static void vip381(ClientGameTestContext ctx, TestServerContext server) {
-        server.runCommand("place template boombox:djleo_house " + HX + " " + HY + " " + HZ);
+        server.runCommand("place template resenhacraft:djleo_house " + HX + " " + HY + " " + HZ);
         server.runCommand("gamemode creative @a");
         ctx.waitTicks(60);
         String novo = server.computeOnServer(s -> {
@@ -3395,9 +3461,9 @@ public class BoomboxVisualTest implements FabricClientGameTest {
         ctx.waitTicks(30);
         ctx.takeScreenshot("vip_escada");
         // balada antiga: segurança no pé da escada, sem as cordas
-        server.runCommand("kill @e[type=boombox:bouncer,name=\"Segurança do Camarote\",x=" + (HX + 7) + ",y=" + (HY + 1) + ",z=" + (HZ + 11) + ",distance=..2]");
-        server.runCommand("fill " + HX + " " + (HY + 1) + " " + HZ + " " + (HX + 8) + " " + (HY + 1) + " " + (HZ + 14) + " air replace boombox:velvet_rope");
-        server.runCommand(String.format(Locale.ROOT, "summon boombox:bouncer %.1f %d %.1f {VipOnly:1b,Rotation:[180f,0f]}", HX + 7.5, HY + 1, HZ + 7.5));
+        server.runCommand("kill @e[type=resenhacraft:bouncer,name=\"Segurança do Camarote\",x=" + (HX + 7) + ",y=" + (HY + 1) + ",z=" + (HZ + 11) + ",distance=..2]");
+        server.runCommand("fill " + HX + " " + (HY + 1) + " " + HZ + " " + (HX + 8) + " " + (HY + 1) + " " + (HZ + 14) + " air replace resenhacraft:velvet_rope");
+        server.runCommand(String.format(Locale.ROOT, "summon resenhacraft:bouncer %.1f %d %.1f {VipOnly:1b,Rotation:[180f,0f]}", HX + 7.5, HY + 1, HZ + 7.5));
         ctx.waitTicks(20);
         String velho = server.computeOnServer(s -> {
             var l = s.overworld();
@@ -3411,7 +3477,7 @@ public class BoomboxVisualTest implements FabricClientGameTest {
         });
         System.out.println("[BoomboxTest] vip antigo mudou: " + velho);
         // sem pulseira: a corda do pé da escada barra
-        server.runCommand("clear @a boombox:vip_bracelet");
+        server.runCommand("clear @a resenhacraft:vip_bracelet");
         server.runCommand("gamemode survival @a");
         server.runCommand(String.format(Locale.ROOT, "tp @a %.1f %d %.1f 90 0", HX + 8.5, HY + 1, HZ + 12.5));
         ctx.waitTicks(10);

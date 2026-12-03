@@ -20,11 +20,28 @@ import org.slf4j.LoggerFactory;
 import java.util.function.Consumer;
 
 public class BoomboxMod implements ModInitializer {
-    public static final String MOD_ID = "boombox";
+    public static final String MOD_ID = "resenhacraft";
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
     /** Preenchido pelo lado cliente: abre a tela da boombox. Nulo em servidor dedicado. */
     public static Consumer<BlockPos> openScreenHook;
+
+    /**
+     * Pasta de dados do mod dentro de "base". Desde o Resenha Craft as pastas se chamam resenhacraft*; se ainda existir a
+     * pasta antiga (boombox*), ela é renomeada na primeira vez, para não perder músicas, playlists e casas.
+     */
+    public static java.nio.file.Path dataDir(java.nio.file.Path base, String oldName, String newName) {
+        java.nio.file.Path n = base.resolve(newName), o = base.resolve(oldName);
+        if (!java.nio.file.Files.exists(n) && java.nio.file.Files.isDirectory(o)) {
+            try {
+                java.nio.file.Files.move(o, n);
+            } catch (java.io.IOException e) {
+                LOGGER.warn("Resenha Craft: não deu para renomear {} para {}: {}", o, n, e.toString());
+                return o;
+            }
+        }
+        return n;
+    }
 
     public static Identifier id(String path) {
         return Identifier.fromNamespaceAndPath(MOD_ID, path);
@@ -54,7 +71,7 @@ public class BoomboxMod implements ModInitializer {
 
         // aba própria do mod no modo criativo
         Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, id("speakers"), FabricCreativeModeTab.builder()
-                .title(Component.translatable("itemGroup.boombox.speakers"))
+                .title(Component.translatable("itemGroup.resenhacraft.speakers"))
                 .icon(() -> new ItemStack(ModBlocks.BOOMBOX_ITEM))
                 .displayItems((params, output) -> ModBlocks.ALL_ITEMS.forEach(output::accept))
                 .build());
