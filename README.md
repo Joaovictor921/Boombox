@@ -8,8 +8,8 @@ Cada versão do mod tem os dois arquivos na mesma página de download; escolha o
 
 | Minecraft | Carregador | Arquivo |
 |---|---|---|
-| **26.3** | Fabric Loader 0.19.5+ e Fabric API | `resenhacraft-6.0.0.jar` |
-| **1.21.1** | NeoForge 21.1 | `resenhacraft-6.0.0+neoforge-1.21.1.jar` |
+| **26.3** | Fabric Loader 0.19.5+ e Fabric API | `resenhacraft-6.1.0.jar` |
+| **1.21.1** | NeoForge 21.1 | `resenhacraft-6.0.0+neoforge-1.21.1.jar` (na página da 6.0.0) |
 
 As duas têm as mesmas coisas. Na de 1.21.1 o fone de ouvido é um capacete sem proteção e os títulos dos quadros não têm
 cor. O código da versão 1.21.1 fica na branch `neoforge-1.21.1`.
@@ -33,6 +33,16 @@ cor. O código da versão 1.21.1 fica na branch `neoforge-1.21.1`.
   - **Parar**.
   - **Volume** (0–100%): vale para todos que estão ouvindo essa boombox.
 - O som é 3D: vem da boombox e diminui até sumir a ~48 blocos. Também segue o controle **Jukebox/Discos** das opções de som.
+
+## Novidades da 6.1.0
+
+- **O interior é com você**: o pedreiro não mobilia mais as casas. Cada casa vem exatamente como o autor fez: as que já
+  têm móveis (a maioria) continuam com eles, e as que vêm vazias ficam vazias para você montar a sala, a cozinha, os
+  quartos e o banheiro do seu jeito.
+- O catálogo diz em cada casa se ela "já vem com os móveis do autor" ou "vem sem móveis"; ao comprar e quando a casa fica
+  pronta, o pedreiro avisa se o interior é com você.
+- No mod ficam só casas de construtores da internet (as catorze do pacote kogtyv); as suas da pasta `resenhacraft/casas`
+  também aparecem no catálogo.
 
 ## Novidades da 6.0.0
 

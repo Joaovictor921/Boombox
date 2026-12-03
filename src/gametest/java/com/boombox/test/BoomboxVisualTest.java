@@ -2786,8 +2786,8 @@ public class BoomboxVisualTest implements FabricClientGameTest {
                     else if (n.contains("carpet")) tapete++;
                     else if (n.contains("bookshelf") || n.startsWith("minecraft:potted") || n.contains("painting") || n.contains("lectern")) outros++;
                 }
-                sb.append(String.format("%n  preço=%-4d %-48s mobiliou=%-4d camas=%d sofa=%d tv=%d mesa=%d cadeira=%d bau=%d cozinha=%d luz=%d tapete=%d outros=%d  (%dx%dx%d)",
-                        pl.price, pl.id, pl.furnishedPieces, beds / 2, sofa, tv, mesa, cadeira, chest, cozinha, luz, tapete, outros, pl.sx, pl.sy, pl.sz));
+                sb.append(String.format("%n  preço=%-4d %-48s interior=%-2d camas=%d sofa=%d tv=%d mesa=%d cadeira=%d bau=%d cozinha=%d luz=%d tapete=%d outros=%d  (%dx%dx%d)",
+                        pl.price, pl.id, pl.interior ? 1 : 0, beds / 2, sofa, tv, mesa, cadeira, chest, cozinha, luz, tapete, outros, pl.sx, pl.sy, pl.sz));
             }
             return sb.toString();
         });

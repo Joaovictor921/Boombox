@@ -307,7 +307,8 @@ public class Casas extends SavedData {
             sb.append(pl.id).append('\t').append(pl.name).append('\t').append(pl.style).append('\t').append(pl.credit).append('\t')
                     .append(pl.lot).append('\t').append(pl.price + fee).append('\t').append(selfPrice(pl)).append('\t').append(pl.total).append('\t')
                     .append(pl.sx).append(" x ").append(pl.sz).append(" (altura ").append(pl.sy).append(")").append('\t').append(Plantas.materialsText(pl, 6)).append('\t')
-                    .append(pl.about.replace('\t', ' ')).append('\t').append(fee).append('\n');
+                    .append((pl.about + (pl.interior ? " Já vem com os móveis do autor." : " Vem sem móveis: o interior é você quem faz.")).replace('\t', ' '))
+                    .append('\t').append(fee).append('\n');
         }
         Features38.send(p, UI_CASAS, sb.toString());
     }
@@ -345,6 +346,7 @@ public class Casas extends SavedData {
                 + (mode == MODE_SELF ? "§bVão aparecer blocos-guia mostrando o que pôr em cada lugar."
                 : free ? "§7(Modo criativo: não precisa de material.)" : "§bPonha os materiais no barril \"Depósito da Obra\" que vai aparecer no canto do terreno.")));
         if (mode == MODE_PEDREIRO && !free) p.sendSystemMessage(Component.literal("§7Materiais: " + Plantas.materialsText(pl, 60)));
+        if (!pl.interior) p.sendSystemMessage(Component.literal("§eAtenção: §fessa casa vem sem móveis. O interior é você quem faz."));
     }
 
     public static ItemStack planta(Plantas.Planta pl, int mode) {
@@ -959,7 +961,9 @@ public class Casas extends SavedData {
         }
         if (owner != null) {
             owner.sendSystemMessage(Component.literal("§a§l★ Casa pronta! §r§fA sua casa (§e" + pl.name + "§f) ficou pronta. Bem-vindo ao lar!"
-                    + (pl.local || pl.credit.equals("Boombox") ? "" : " §7(casa de " + pl.credit + ")")));
+                    + (pl.local ? "" : " §7(casa de " + pl.credit + ")")));
+            if (!pl.interior) owner.sendSystemMessage(Component.literal("§6<" + PEDREIRO_NAME + "> §fA casa vem sem móveis: §eo interior é com você§f! "
+                    + "Monte a sala, a cozinha, os quartos e o banheiro do seu jeito."));
             com.boombox.Achievements.award(owner, "casa_propria");
         }
     }

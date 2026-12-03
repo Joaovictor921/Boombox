@@ -84,6 +84,8 @@ public final class Plantas {
         public int price, lot, total;
         /** Quantos móveis o pedreiro pôs (casa que veio vazia); 0 = já veio mobiliada. */
         public int furnishedPieces;
+        /** 6.0: a casa já vem com móveis do autor (cama ou vários móveis); senão o interior é com o jogador. */
+        public boolean interior;
         /** Teste: onde o pedreiro mobiliou (posição no molde e para onde a frente do móvel olha). */
         public final List<Object[]> spots = new ArrayList<>();
         byte[] preview;
@@ -98,6 +100,19 @@ public final class Plantas {
     }
 
     static final List<Object[]> LAST_SPOTS = new ArrayList<>();
+
+    /** Tem interior: cama, ou pelo menos 12 móveis (baú, estante, fogão, mesa, cadeira, tapete...). */
+    static boolean hasInterior(List<StructureTemplate.StructureBlockInfo> blocks) {
+        int furn = 0;
+        String[] keys = {"chest", "barrel", "crafting_table", "furnace", "smoker", "cauldron", "bookshelf", "lectern", "loom", "anvil",
+                "sofa", "mesa", "cadeira", "tv_", "jukebox", "brewing_stand", "composter", "stonecutter", "grindstone", "cartography", "smithing"};
+        for (var i : blocks) {
+            if (i.state().getBlock() instanceof net.minecraft.world.level.block.BedBlock) return true;
+            String n = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(i.state().getBlock()).getPath();
+            for (String k : keys) if (n.contains(k)) { furn++; break; }
+        }
+        return furn >= 6;
+    }
 
     /** Casa sem móveis: devolve o molde com a mobília do pedreiro (sala, cozinha, quartos). added[0] = quantos blocos pôs. */
     static StructureTemplate furnishIfEmpty(ServerLevel sl, StructureTemplate t, int[] added) {
@@ -160,8 +175,8 @@ public final class Plantas {
             if (t == null) continue;
             int[] added = {0};
             // as casas do Boombox já foram desenhadas com os móveis; as outras (kogtyv) ganham móveis nos cômodos vazios
-            if (!b.credit.equals("Boombox")) t = furnishIfEmpty(sl, t, added);
-            Planta p = build(b.id, b.name, b.style, b.credit, b.about + (added[0] > 0 ? " Mobiliada pelo pedreiro." : ""), false, t);
+            // 6.0: o pedreiro não mobilia mais; a casa vem como o autor fez (com ou sem móveis)
+            Planta p = build(b.id, b.name, b.style, b.credit, b.about, false, t);
             p.furnishedPieces = added[0];
             if (added[0] > 0) p.spots.addAll(LAST_SPOTS);
             CACHE.put(p.id, p);
@@ -193,12 +208,12 @@ public final class Plantas {
                     t.load(sl.registryAccess().lookupOrThrow(Registries.BLOCK), tag);
                     // 4.0: casa vazia (sem móveis): o pedreiro mobilia (sala, cozinha, quartos)
                     int[] added = {0};
-                    t = furnishIfEmpty(sl, t, added);
+                    // 6.0: sem mobília automática: casa que veio vazia fica vazia, a que veio com móveis fica como está
                     boolean furnished = added[0] > 0;
                     String name = prettyName(fn, meta[0]);
                     String credit = meta[1].isEmpty() ? "arquivo seu" : meta[1];
                     Planta p = build(id, name, "Sua pasta", credit, "Casa do arquivo " + fn + (meta[1].isEmpty() ? "" : " (de " + meta[1] + ")") + ". Só existe no seu jogo."
-                            + (furnished ? " Veio sem móveis: o pedreiro mobiliou (sala com TV, cozinha e quartos)." : ""), true, t);
+                            , true, t);
                     p.furnishedPieces = added[0];
                     if (added[0] > 0) p.spots.addAll(LAST_SPOTS);
                     CACHE.put(id, p);
@@ -482,6 +497,7 @@ public final class Plantas {
         list.sort(Comparator.comparingInt((StructureTemplate.StructureBlockInfo i) -> i.pos().getY()).thenComparingInt(i -> i.pos().getZ()).thenComparingInt(i -> i.pos().getX()));
         p.blocks = list;
         p.total = list.size();
+        p.interior = hasInterior(list);
         // piso: a camada mais baixa que cobre pelo menos 1/4 do chão da casa fica no nível do chão
         int[] perY = new int[Math.max(1, p.sy)];
         for (var i : list) perY[i.pos().getY()]++;
