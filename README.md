@@ -1,11 +1,22 @@
-# Resenha Craft — mod Fabric para Minecraft 26.3
+# Resenha Craft — mod para Minecraft 26.3 (Fabric) e 1.21.1 (NeoForge)
 
 Caixas de som e TVs que tocam músicas e vídeos para todo mundo por perto (sincronizados em tempo real), festa, bar,
 futebol, vilas que crescem e casa própria. (Antes se chamava **Boombox**.)
 
+## Qual arquivo baixar
+Cada versão do mod tem os dois arquivos na mesma página de download; escolha o do seu Minecraft:
+
+| Minecraft | Carregador | Arquivo |
+|---|---|---|
+| **26.3** | Fabric Loader 0.19.5+ e Fabric API | `resenhacraft-5.0.0.jar` |
+| **1.21.1** | NeoForge 21.1 | `resenhacraft-5.0.0+neoforge-1.21.1.jar` |
+
+As duas têm as mesmas coisas. Na de 1.21.1 o fone de ouvido é um capacete sem proteção e os títulos dos quadros não têm
+cor. O código da versão 1.21.1 fica na branch `neoforge-1.21.1`.
+
 ## Instalação
-1. Instale o **Fabric Loader 0.19.5+** e o **Fabric API** para Minecraft 26.3.
-2. Copie `build/libs/boombox-3.1.0.jar` para a pasta `mods` **do cliente de cada jogador e do servidor**.
+1. Instale o carregador do seu Minecraft (tabela acima).
+2. Copie o arquivo `.jar` certo para a pasta `mods` **do cliente de cada jogador e do servidor**.
 3. Na primeira vez que alguém entra num mundo, o mod baixa sozinho (Windows) para `.minecraft/resenhacraft/bin`:
    - `yt-dlp` (YouTube), `ffmpeg` (decodificar o áudio) e `deno` (o yt-dlp precisa dele para o YouTube).
    - No Linux/macOS o `ffmpeg` precisa estar instalado (`sudo apt install ffmpeg` / `brew install ffmpeg`).
