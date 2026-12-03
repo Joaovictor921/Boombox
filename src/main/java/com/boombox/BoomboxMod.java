@@ -87,6 +87,7 @@ public class BoomboxMod {
         com.boombox.server.Features38.register(); // 3.8: mapa da vila, liga, apostas e ranking
         com.boombox.bar.Blocks39.init(); // 3.9: medalha de craque e chinelo
         com.boombox.bar.Blocks40.init(); // 4.0: móveis, painel de TV e controle remoto
+        com.boombox.village.CasaItems.init(); // 4.1: ovo do pedreiro e Livro de Casas
         ServerFiles.registerReceivers();
 
         // aba própria do mod no modo criativo

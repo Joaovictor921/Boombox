@@ -13,6 +13,7 @@ public final class Nbt {
     public static float getFloatOr(CompoundTag t, String k, float d) { return t.contains(k, Tag.TAG_ANY_NUMERIC) ? t.getFloat(k) : d; }
     public static double getDoubleOr(CompoundTag t, String k, double d) { return t.contains(k, Tag.TAG_ANY_NUMERIC) ? t.getDouble(k) : d; }
     public static boolean getBooleanOr(CompoundTag t, String k, boolean d) { return t.contains(k, Tag.TAG_ANY_NUMERIC) ? t.getBoolean(k) : d; }
+    public static short getShortOr(CompoundTag t, String k, short d) { return t.contains(k, Tag.TAG_ANY_NUMERIC) ? t.getShort(k) : d; }
     public static String getStringOr(CompoundTag t, String k, String d) { return t.contains(k, Tag.TAG_STRING) ? t.getString(k) : d; }
     public static CompoundTag getCompoundOrEmpty(CompoundTag t, String k) { return t.getCompound(k); }
 

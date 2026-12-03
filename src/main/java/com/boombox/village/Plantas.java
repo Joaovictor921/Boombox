@@ -4,6 +4,7 @@ import com.boombox.BoomboxMod;
 import com.boombox.mixin.StructureTemplateAccessor;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -55,16 +56,6 @@ public final class Plantas {
     public record Bundled(String id, String name, String style, String credit, String about) {}
 
     public static final List<Bundled> BUNDLED = new ArrayList<>(List.of(
-            new Bundled("casinha_praia", "Casinha de Praia", "Praia", "Boombox", "Madeira clara, varanda com rede, cozinha, quarto e horta."),
-            new Bundled("casa_tropical", "Casa Tropical", "Praia", "Boombox", "Palafita de bambu com deque, rede, chuveirão e coqueiros."),
-            new Bundled("casa_colonial", "Casa Colonial", "Tradicional", "Boombox", "Paredes brancas, janelas azuis, telhado de barro, varanda e quintal."),
-            new Bundled("sobrado_tijolinho", "Sobrado de Tijolinho", "Tradicional", "Boombox", "Dois andares de tijolo, sala, cozinha, banheiro e dois quartos."),
-            new Bundled("chale_madeira", "Chalé de Madeira", "Rústica", "Boombox", "Dois andares, lareira, cozinha, varanda e dois quartos."),
-            new Bundled("casa_de_pedra", "Casa de Pedra", "Rústica", "Boombox", "Pedra e madeira escura, lareira, adega, oficina e jardim."),
-            new Bundled("casa_minimalista", "Casa Minimalista", "Moderna", "Boombox", "Concreto e vidro, sala integrada, deque e jardim de pedras."),
-            new Bundled("casa_moderna", "Casa Moderna", "Moderna", "Boombox", "Vidro e concreto, piscina, sala com TV, suíte e jardim."),
-            new Bundled("casa_de_fazenda", "Casa de Fazenda", "Campo", "Boombox", "Casa com varanda, celeiro, curral, horta e poço."),
-            new Bundled("mansao", "Mansão", "Luxo", "Boombox", "Dois andares, piscina, quadra, garagem, fonte e quatro suítes."),
             // casas do pacote "kogtyv - Towny and Village" (licença MIT), montadas e salvas como molde (duas de cada)
             new Bundled("kogtyv_persa_pequena_1", "Casinha Persa", "Persa", "kogtyv (MIT)", "Casinha de arenito com móveis."),
             new Bundled("kogtyv_persa_pequena_2", "Casinha Persa II", "Persa", "kogtyv (MIT)", "Casinha de arenito com móveis."),
@@ -93,6 +84,8 @@ public final class Plantas {
         public int price, lot, total;
         /** Quantos móveis o pedreiro pôs (casa que veio vazia); 0 = já veio mobiliada. */
         public int furnishedPieces;
+        /** Teste: onde o pedreiro mobiliou (posição no molde e para onde a frente do móvel olha). */
+        public final List<Object[]> spots = new ArrayList<>();
         byte[] preview;
     }
 
@@ -104,8 +97,11 @@ public final class Plantas {
         return env != null ? Path.of(env) : com.boombox.BoomboxMod.dataDir(server.getServerDirectory(), "boombox", "resenhacraft").resolve("casas");
     }
 
+    static final List<Object[]> LAST_SPOTS = new ArrayList<>();
+
     /** Casa sem móveis: devolve o molde com a mobília do pedreiro (sala, cozinha, quartos). added[0] = quantos blocos pôs. */
     static StructureTemplate furnishIfEmpty(ServerLevel sl, StructureTemplate t, int[] added) {
+        if (System.getenv("BOOMBOX_NO_FURNISH") != null) return t; // teste: ver as casas como vieram
         var infos = ((StructureTemplateAccessor) t).boombox$palettes();
         if (infos.isEmpty() || !Furnisher.needs(infos.get(0).blocks())) return t;
         var add = Furnisher.furnish(infos.get(0).blocks(), t.getSize().getX(), t.getSize().getY(), t.getSize().getZ());
@@ -141,6 +137,18 @@ public final class Plantas {
         StructureTemplate nt = new StructureTemplate();
         nt.load(sl.registryAccess().lookupOrThrow(Registries.BLOCK), t2);
         added[0] = add.size();
+        LAST_SPOTS.clear();
+        for (var e : add.entrySet()) {
+            BlockState st = e.getValue();
+            Direction front = null;
+            if (st.getBlock() instanceof net.minecraft.world.level.block.BedBlock && st.getValue(net.minecraft.world.level.block.BedBlock.PART) == net.minecraft.world.level.block.state.properties.BedPart.HEAD)
+                front = st.getValue(net.minecraft.world.level.block.BedBlock.FACING).getOpposite();
+            else if (st.is(Blocks.SMOKER)) front = st.getValue(net.minecraft.world.level.block.SmokerBlock.FACING);
+            else if (st.is(Blocks.CHISELED_BOOKSHELF)) front = st.getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING);
+            else if (st.is(Blocks.TRIPWIRE_HOOK)) front = st.getValue(net.minecraft.world.level.block.TripWireHookBlock.FACING);
+            else if (st.getBlock() instanceof com.boombox.BoomboxBlock && st.hasProperty(com.boombox.BoomboxBlock.FACING)) front = st.getValue(com.boombox.BoomboxBlock.FACING);
+            if (front != null && LAST_SPOTS.size() < 10) LAST_SPOTS.add(new Object[]{e.getKey(), front});
+        }
         return nt;
     }
 
@@ -155,6 +163,7 @@ public final class Plantas {
             if (!b.credit.equals("Boombox")) t = furnishIfEmpty(sl, t, added);
             Planta p = build(b.id, b.name, b.style, b.credit, b.about + (added[0] > 0 ? " Mobiliada pelo pedreiro." : ""), false, t);
             p.furnishedPieces = added[0];
+            if (added[0] > 0) p.spots.addAll(LAST_SPOTS);
             CACHE.put(p.id, p);
         }
         Path dir = localDir(sl.getServer());
@@ -168,7 +177,7 @@ public final class Plantas {
             for (Path f : files.sorted().toList()) {
                 String fn = f.getFileName().toString();
                 String low = fn.toLowerCase();
-                if (!low.endsWith(".litematic") && !low.endsWith(".nbt")) continue;
+                if (!low.endsWith(".litematic") && !low.endsWith(".nbt") && !low.endsWith(".schem")) continue;
                 String id = "local/" + fn;
                 seen.add(id);
                 long mt = Files.getLastModifiedTime(f).toMillis();
@@ -176,7 +185,8 @@ public final class Plantas {
                 try {
                     StructureTemplate t = new StructureTemplate();
                     String[] meta = new String[]{"", ""};
-                    CompoundTag tag = low.endsWith(".litematic") ? fromLitematic(NbtIo.readCompressed(f, NbtAccounter.unlimitedHeap()), meta)
+                    CompoundTag tag = low.endsWith(".schem") ? fromSchem(NbtIo.readCompressed(f, NbtAccounter.unlimitedHeap()), meta)
+                            : low.endsWith(".litematic") ? fromLitematic(NbtIo.readCompressed(f, NbtAccounter.unlimitedHeap()), meta)
                             : NbtIo.readCompressed(f, NbtAccounter.unlimitedHeap());
                     com.boombox.compat.Nbt.fixNewStructure(tag); // .nbt salvo no 26.3: paleta com id/properties
                     int ver = com.boombox.compat.Nbt.getIntOr(tag, "DataVersion", 1343);
@@ -191,6 +201,7 @@ public final class Plantas {
                     Planta p = build(id, name, "Sua pasta", credit, "Casa do arquivo " + fn + (meta[1].isEmpty() ? "" : " (de " + meta[1] + ")") + ". Só existe no seu jogo."
                             + (furnished ? " Veio sem móveis: o pedreiro mobiliou (sala com TV, cozinha e quartos)." : ""), true, t);
                     p.furnishedPieces = added[0];
+                    if (added[0] > 0) p.spots.addAll(LAST_SPOTS);
                     CACHE.put(id, p);
                     FILE_TIME.put(id, mt);
                 } catch (Exception e) {
@@ -348,6 +359,101 @@ public final class Plantas {
         return out;
     }
 
+    /** 6.0: arquivo .schem (Sponge/WorldEdit, versões 2 e 3) → molde de estrutura. */
+    public static CompoundTag fromSchem(CompoundTag root, String[] meta) {
+        CompoundTag sc = root.contains("Schematic") ? com.boombox.compat.Nbt.getCompoundOrEmpty(root, "Schematic") : root;
+        CompoundTag md = com.boombox.compat.Nbt.getCompoundOrEmpty(sc, "Metadata");
+        meta[0] = com.boombox.compat.Nbt.getStringOr(md, "Name", "");
+        meta[1] = com.boombox.compat.Nbt.getStringOr(md, "Author", "");
+        int w = com.boombox.compat.Nbt.getShortOr(sc, "Width", (short) 0) & 0xFFFF, h = com.boombox.compat.Nbt.getShortOr(sc, "Height", (short) 0) & 0xFFFF, l = com.boombox.compat.Nbt.getShortOr(sc, "Length", (short) 0) & 0xFFFF;
+        CompoundTag blocksTag = sc.contains("Blocks") ? com.boombox.compat.Nbt.getCompoundOrEmpty(sc, "Blocks") : sc;
+        CompoundTag pal = com.boombox.compat.Nbt.getCompoundOrEmpty(blocksTag, "Palette");
+        byte[] data = (sc.contains("Blocks") ? blocksTag.getByteArray("Data") : sc.getByteArray("BlockData"));
+        ListTag tilesList = sc.contains("Blocks") ? com.boombox.compat.Nbt.getListOrEmpty(blocksTag, "BlockEntities") : com.boombox.compat.Nbt.getListOrEmpty(sc, "BlockEntities");
+        // paleta: "minecraft:oak_stairs[facing=east,half=bottom]" → {Name, Properties}
+        int maxIdx = 0;
+        for (String k : pal.getAllKeys()) maxIdx = Math.max(maxIdx, com.boombox.compat.Nbt.getIntOr(pal, k, 0));
+        CompoundTag[] states = new CompoundTag[maxIdx + 1];
+        boolean[] air = new boolean[maxIdx + 1];
+        for (String k : pal.getAllKeys()) {
+            int idx = com.boombox.compat.Nbt.getIntOr(pal, k, 0);
+            CompoundTag e = new CompoundTag();
+            int br = k.indexOf('[');
+            String name = br < 0 ? k : k.substring(0, br);
+            e.putString("Name", name);
+            if (br >= 0 && k.endsWith("]")) {
+                CompoundTag props = new CompoundTag();
+                for (String kv : k.substring(br + 1, k.length() - 1).split(",")) {
+                    int eq = kv.indexOf('=');
+                    if (eq > 0) props.putString(kv.substring(0, eq), kv.substring(eq + 1));
+                }
+                e.put("Properties", props);
+            }
+            states[idx] = e;
+            air[idx] = name.equals("minecraft:air") || name.equals("minecraft:cave_air") || name.equals("minecraft:void_air") || name.equals("minecraft:structure_void");
+        }
+        ListTag palette = new ListTag();
+        int[] map = new int[states.length];
+        for (int i = 0; i < states.length; i++) {
+            map[i] = palette.size();
+            CompoundTag st = states[i];
+            if (st == null) {
+                st = new CompoundTag();
+                st.putString("Name", "minecraft:air");
+            }
+            palette.add(st);
+        }
+        Map<Long, CompoundTag> tiles = new HashMap<>();
+        for (Tag t : tilesList) {
+            if (!(t instanceof CompoundTag ct)) continue;
+            int[] pos = ct.getIntArray("Pos");
+            if (pos.length < 3) continue;
+            CompoundTag n = ct.contains("Data") ? com.boombox.compat.Nbt.getCompoundOrEmpty(ct, "Data").copy() : ct.copy();
+            n.remove("Pos");
+            n.remove("x");
+            n.remove("y");
+            n.remove("z");
+            String id = com.boombox.compat.Nbt.getStringOr(ct, "Id", com.boombox.compat.Nbt.getStringOr(n, "id", ""));
+            if (!id.isEmpty()) n.putString("id", id);
+            tiles.put(BlockPos.asLong(pos[0], pos[1], pos[2]), n);
+        }
+        ListTag blocks = new ListTag();
+        int i = 0, index = 0;
+        while (i < data.length) {
+            int v = 0, shift = 0;
+            byte b;
+            do {
+                b = data[i++];
+                v |= (b & 0x7F) << shift;
+                shift += 7;
+            } while ((b & 0x80) != 0 && i < data.length);
+            int x = index % w, z = (index / w) % l, y = index / (w * l);
+            index++;
+            if (v < 0 || v >= map.length || air[v] || states[v] == null) continue;
+            CompoundTag bt = new CompoundTag();
+            ListTag pos = new ListTag();
+            pos.add(IntTag.valueOf(x));
+            pos.add(IntTag.valueOf(y));
+            pos.add(IntTag.valueOf(z));
+            bt.put("pos", pos);
+            bt.putInt("state", map[v]);
+            CompoundTag te = tiles.get(BlockPos.asLong(x, y, z));
+            if (te != null) bt.put("nbt", te);
+            blocks.add(bt);
+        }
+        CompoundTag out = new CompoundTag();
+        ListTag size = new ListTag();
+        size.add(IntTag.valueOf(w));
+        size.add(IntTag.valueOf(h));
+        size.add(IntTag.valueOf(l));
+        out.put("size", size);
+        out.put("palette", palette);
+        out.put("blocks", blocks);
+        out.put("entities", new ListTag());
+        out.putInt("DataVersion", com.boombox.compat.Nbt.getIntOr(sc, "DataVersion", SharedConstants.getCurrentVersion().getDataVersion().getVersion()));
+        return out;
+    }
+
     private static int[] xyz(CompoundTag t) {
         return new int[]{com.boombox.compat.Nbt.getIntOr(t, "x", 0), com.boombox.compat.Nbt.getIntOr(t, "y", 0), com.boombox.compat.Nbt.getIntOr(t, "z", 0)};
     }
@@ -395,8 +501,8 @@ public final class Plantas {
         }
         mats.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).forEach(e -> p.materials.put(e.getKey(), e.getValue()));
         p.lot = Math.max(p.sx, p.sz) + 4;
-        // preço: um pouco pelo tamanho do terreno e o resto pelos blocos (bloco caro custa mais)
-        p.price = Math.max(6, (int) Math.round(4 + p.lot * p.lot / 60.0 + value / 40.0));
+        // 6.0: preço mais barato e proporcional ao tamanho (área do chão e quantidade de blocos)
+        p.price = Math.max(3, (int) Math.round(1 + p.sx * p.sz / 60.0 + p.total / 500.0));
         return p;
     }
 

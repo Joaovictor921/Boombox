@@ -126,5 +126,7 @@
   "block.resenhacraft.sofa_marrom": "Brown Sofa",
   "block.resenhacraft.sofa_azul": "Blue Sofa",
   "block.resenhacraft.sofa_vermelho": "Red Sofa",
-  "block.resenhacraft.sofa_verde": "Green Sofa"
+  "block.resenhacraft.sofa_verde": "Green Sofa",
+  "item.resenhacraft.pedreiro_spawn_egg": "Builder Spawn Egg",
+  "item.resenhacraft.livro_casas": "House Catalog"
 }

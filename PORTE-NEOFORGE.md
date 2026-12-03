@@ -1,9 +1,9 @@
-# Resenha Craft 5.0.0 — porte para NeoForge 1.21.1
+# Resenha Craft 6.0.0 — porte para NeoForge 1.21.1
 
 Projeto: ModDevGradle 2.0.149, NeoForge 21.1.268, Java 21 (toolchain), mod id `resenhacraft`.
 
 ## Como rodar
-- `gradlew build` → `build/libs/resenhacraft-5.0.0+neoforge-1.21.1.jar`
+- `gradlew build` → `build/libs/resenhacraft-6.0.0+neoforge-1.21.1.jar`
 - `gradlew runClient` → jogo normal
 - `gradlew runAutotest` → teste automático (pasta `run-autotest`): cria um mundo, vai até uma vila, confere o estádio,
   coloca e toca uma caixa de festa e uma TV, abre o catálogo do pedreiro e faz uma obra. Prints em `run-autotest/screenshots`,
@@ -39,3 +39,8 @@ Trazidas da fonte Fabric as correções de `CasasScreen`, `Casas` (4.1: terreno 
 do bloco clicado ou na superfície da água, morro com `Math.abs(top - chão) > 2`), `Furnisher` e `Plantas` (os 4
 arquivos foram portados de novo a partir da fonte atual). O `hasVideo` da TV já estava no porte. O `runAutotest` passou de novo.
 O `BoomboxVisualTest` não existe no porte, então a troca `boombox:` → `resenhacraft:` dos comandos dele não se aplica.
+
+## Atualização para 6.0.0 (03/12/2026)
+- As mudanças da 5.1.0 e da 6.0.0 foram trazidas com um merge de 3 vias (fonte v5.0.0 → v6.0.0 aplicada sobre o porte): `Terrain`, `CasaItems` (ovo do pedreiro e Livro de Casas), taxa do pedreiro, `Furnisher` com estilos, `decorate()` e `bathroom()`, `Plantas.fromSchem()` (.schem).
+- As 10 casas "Boombox" saíram; ficam as 14 kogtyv. O autoteste agora compra `kogtyv_persa_pequena_1`.
+- Ajustes de API para 1.21.1: `ChiseledBookShelfBlock.FACING` vira `HorizontalDirectionalBlock.FACING`, o NBT do `.schem` é lido pelos helpers `compat.Nbt` (que ganhou `getShortOr`), e `Item.use` devolve `InteractionResultHolder`.

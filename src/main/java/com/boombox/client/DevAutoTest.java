@@ -206,7 +206,7 @@ public final class DevAutoTest {
                 mc.setScreen(null);
                 server(mc, p -> {
                     ServerLevel sl = p.serverLevel();
-                    Casas.buy(p, "casinha_praia\t0");
+                    Casas.buy(p, "kogtyv_persa_pequena_1\t0");
                     int slot = -1;
                     for (int i = 0; i < p.getInventory().getContainerSize(); i++) {
                         if (Casas.plantaModel(p.getInventory().getItem(i)) != null) slot = i;
