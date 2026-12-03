@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "resenhacraft:block/placar"
+    },
+    "facing=east": {
+      "model": "resenhacraft:block/placar",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "resenhacraft:block/placar",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "resenhacraft:block/placar",
+      "y": 270
+    }
+  }
+}

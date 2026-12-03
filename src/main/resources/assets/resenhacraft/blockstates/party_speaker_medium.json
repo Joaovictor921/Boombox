@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "resenhacraft:block/party_speaker_medium"
+    },
+    "facing=east": {
+      "model": "resenhacraft:block/party_speaker_medium",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "resenhacraft:block/party_speaker_medium",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "resenhacraft:block/party_speaker_medium",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "resenhacraft:block/trofeu_sinuca"
+    },
+    "facing=east": {
+      "model": "resenhacraft:block/trofeu_sinuca",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "resenhacraft:block/trofeu_sinuca",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "resenhacraft:block/trofeu_sinuca",
+      "y": 270
+    }
+  }
+}

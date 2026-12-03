@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "resenhacraft:block/smoke_machine"
+    },
+    "facing=east": {
+      "model": "resenhacraft:block/smoke_machine",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "resenhacraft:block/smoke_machine",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "resenhacraft:block/smoke_machine",
+      "y": 270
+    }
+  }
+}

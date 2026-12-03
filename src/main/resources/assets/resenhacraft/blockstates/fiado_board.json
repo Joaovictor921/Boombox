@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "resenhacraft:block/fiado_board"
+    },
+    "facing=east": {
+      "model": "resenhacraft:block/fiado_board",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "resenhacraft:block/fiado_board",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "resenhacraft:block/fiado_board",
+      "y": 270
+    }
+  }
+}

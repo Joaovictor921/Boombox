@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "C  ",
+    "CCC",
+    "C C"
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:blue_concrete"
+    }
+  },
+  "result": {
+    "id": "resenhacraft:plastic_chair_blue",
+    "count": 2
+  }
+}

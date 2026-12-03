@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "  L",
+    "WWL",
+    "GGG"
+  ],
+  "key": {
+    "L": {
+      "item": "minecraft:black_wool"
+    },
+    "W": {
+      "item": "minecraft:red_wool"
+    },
+    "G": {
+      "item": "minecraft:gold_nugget"
+    }
+  },
+  "result": {
+    "id": "resenhacraft:vip_sofa",
+    "count": 2
+  }
+}

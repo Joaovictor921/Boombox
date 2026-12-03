@@ -1,0 +1,29 @@
+{
+  "textures": {
+    "n": "resenhacraft:block/goal_net",
+    "p": "minecraft:block/white_concrete",
+    "particle": "minecraft:block/white_concrete"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        31.0
+      ],
+      "to": [
+        16,
+        16,
+        31.2
+      ],
+      "faces": {
+        "north": {
+          "texture": "#n"
+        },
+        "south": {
+          "texture": "#n"
+        }
+      }
+    }
+  ]
+}

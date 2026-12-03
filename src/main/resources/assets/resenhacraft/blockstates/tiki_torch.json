@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=true": {
+      "model": "resenhacraft:block/tiki_torch_lit"
+    },
+    "lit=false": {
+      "model": "resenhacraft:block/tiki_torch"
+    }
+  }
+}

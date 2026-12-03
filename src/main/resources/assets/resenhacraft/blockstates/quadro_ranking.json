@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "resenhacraft:block/quadro_ranking"
+    },
+    "facing=east": {
+      "model": "resenhacraft:block/quadro_ranking",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "resenhacraft:block/quadro_ranking",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "resenhacraft:block/quadro_ranking",
+      "y": 270
+    }
+  }
+}

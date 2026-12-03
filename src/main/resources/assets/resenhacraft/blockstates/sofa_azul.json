@@ -1,0 +1,64 @@
+{
+  "variants": {
+    "facing=north,part=single": {
+      "model": "resenhacraft:block/sofa_azul_single"
+    },
+    "facing=east,part=single": {
+      "model": "resenhacraft:block/sofa_azul_single",
+      "y": 90
+    },
+    "facing=south,part=single": {
+      "model": "resenhacraft:block/sofa_azul_single",
+      "y": 180
+    },
+    "facing=west,part=single": {
+      "model": "resenhacraft:block/sofa_azul_single",
+      "y": 270
+    },
+    "facing=north,part=left": {
+      "model": "resenhacraft:block/sofa_azul_left"
+    },
+    "facing=east,part=left": {
+      "model": "resenhacraft:block/sofa_azul_left",
+      "y": 90
+    },
+    "facing=south,part=left": {
+      "model": "resenhacraft:block/sofa_azul_left",
+      "y": 180
+    },
+    "facing=west,part=left": {
+      "model": "resenhacraft:block/sofa_azul_left",
+      "y": 270
+    },
+    "facing=north,part=middle": {
+      "model": "resenhacraft:block/sofa_azul_middle"
+    },
+    "facing=east,part=middle": {
+      "model": "resenhacraft:block/sofa_azul_middle",
+      "y": 90
+    },
+    "facing=south,part=middle": {
+      "model": "resenhacraft:block/sofa_azul_middle",
+      "y": 180
+    },
+    "facing=west,part=middle": {
+      "model": "resenhacraft:block/sofa_azul_middle",
+      "y": 270
+    },
+    "facing=north,part=right": {
+      "model": "resenhacraft:block/sofa_azul_right"
+    },
+    "facing=east,part=right": {
+      "model": "resenhacraft:block/sofa_azul_right",
+      "y": 90
+    },
+    "facing=south,part=right": {
+      "model": "resenhacraft:block/sofa_azul_right",
+      "y": 180
+    },
+    "facing=west,part=right": {
+      "model": "resenhacraft:block/sofa_azul_right",
+      "y": 270
+    }
+  }
+}

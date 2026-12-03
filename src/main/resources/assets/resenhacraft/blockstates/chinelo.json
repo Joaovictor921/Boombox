@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "resenhacraft:block/chinelo"
+    },
+    "facing=east": {
+      "model": "resenhacraft:block/chinelo",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "resenhacraft:block/chinelo",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "resenhacraft:block/chinelo",
+      "y": 270
+    }
+  }
+}

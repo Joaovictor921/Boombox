@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "resenhacraft:block/neon_sign"
+    },
+    "facing=east": {
+      "model": "resenhacraft:block/neon_sign",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "resenhacraft:block/neon_sign",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "resenhacraft:block/neon_sign",
+      "y": 270
+    }
+  }
+}
