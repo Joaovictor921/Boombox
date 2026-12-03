@@ -96,8 +96,9 @@ public final class Furnisher {
             }
             int minX = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, minZ = Integer.MAX_VALUE, maxZ = Integer.MIN_VALUE;
             for (BlockPos p : room) { minX = Math.min(minX, p.getX()); maxX = Math.max(maxX, p.getX()); minZ = Math.min(minZ, p.getZ()); maxZ = Math.max(maxZ, p.getZ()); }
-            // corredor (1 ou 2 de largura) não vira cômodo
-            if (room.size() >= 6 && maxX - minX >= 2 && maxZ - minZ >= 2) rooms.add(room);
+            // corredor comprido e estreito não vira cômodo; cômodo pequeno ou estreito vira banheiro
+            int small = Math.min(maxX - minX, maxZ - minZ) + 1;
+            if (room.size() >= 4 && (small >= 3 || room.size() <= 16)) rooms.add(room);
         }
         rooms.sort((a, b) -> b.size() - a.size());
         Ctx ctx = new Ctx(occ, floor, blocked, out);
@@ -110,14 +111,22 @@ public final class Furnisher {
             if (n.contains("sofa") || n.startsWith("tv_") || n.equals("painel_tv")) hasLiving = true;
             if (n.contains("furnace") || n.contains("smoker") || n.contains("crafting") || n.contains("cauldron")) hasKitchen = true;
         }
-        int bedrooms = 0;
+        int bedrooms = 0, baths = 0;
         for (int r = 0, done = 0; r < rooms.size() && done < 24; r++) {
             List<BlockPos> room = rooms.get(r);
             if (!emptyRoom(occ, room)) continue;
             Set<Long> cells = new HashSet<>();
             for (BlockPos p : room) cells.add(p.asLong());
             int before = out.size();
-            if (!hasLiving && room.size() >= 12) {
+            int rx0 = Integer.MAX_VALUE, rx1 = Integer.MIN_VALUE, rz0 = Integer.MAX_VALUE, rz1 = Integer.MIN_VALUE;
+            for (BlockPos p : room) { rx0 = Math.min(rx0, p.getX()); rx1 = Math.max(rx1, p.getX()); rz0 = Math.min(rz0, p.getZ()); rz1 = Math.max(rz1, p.getZ()); }
+            int narrow = Math.min(rx1 - rx0, rz1 - rz0) + 1;
+            boolean bedroomRoom = false;
+            if (room.size() <= 12 || narrow <= 2) {
+                // banheiro: pequeno ou estreito
+                if (baths < 3) { bathroom(ctx, room, cells, st); baths++; }
+                else storage(ctx, room, cells, st);
+            } else if (!hasLiving && room.size() >= 12) {
                 living(ctx, room, cells, st);
                 if (out.size() > before) hasLiving = true;
                 if (!hasKitchen && room.size() > 60) { int k = out.size(); kitchen(ctx, room, cells, st); if (out.size() > k) hasKitchen = true; }
@@ -125,13 +134,15 @@ public final class Furnisher {
             } else if (!hasKitchen && room.size() >= 10) {
                 kitchen(ctx, room, cells, st);
                 if (out.size() > before) hasKitchen = true;
-            } else if (bedrooms < 8 && room.size() >= 9) {
+            } else if (bedrooms < 8) {
                 bedroom(ctx, room, cells, bedrooms, st);
+                bedroomRoom = true;
                 if (out.size() > before) { bedrooms++; hasBed = true; }
             } else {
                 storage(ctx, room, cells, st);
             }
             if (out.size() > before) {
+                if (room.size() > 12 && narrow > 2) decorate(ctx, room, cells, st, bedroomRoom);
                 light(ctx, room);
                 done++;
             }
@@ -153,7 +164,7 @@ public final class Furnisher {
     static boolean enclosed(Map<Long, BlockState> occ, BlockPos c) {
         for (Direction d : H) {
             boolean hit = false;
-            for (int k = 1; k <= 14 && !hit; k++) {
+            for (int k = 1; k <= 40 && !hit; k++) {
                 for (int dy = 0; dy <= 1 && !hit; dy++) {
                     BlockState s = occ.get(c.relative(d, k).above(dy).asLong());
                     if (s == null) continue;
@@ -536,6 +547,166 @@ public final class Furnisher {
         }
         BlockPos k = corner(c, room, cells);
         if (k != null) c.put(k, Blocks.DECORATED_POT.defaultBlockState());
+    }
+
+    // ------------------------------------------------------------------ enfeitar o cômodo todo
+    /**
+     * Depois do móvel principal: anda pelas paredes e põe, a cada poucos blocos, poltrona com braços, estante de dois
+     * andares, aparador com abajur, planta, baú com vaso, atril; no meio dos cômodos grandes um tapete com borda e uma
+     * mesinha com planta; e lustres espalhados pelo teto.
+     */
+    private static void decorate(Ctx c, List<BlockPos> room, Set<Long> cells, Style st, boolean bedroom) {
+        // ---- tapete grande no meio
+        int minX = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, minZ = Integer.MAX_VALUE, maxZ = Integer.MIN_VALUE;
+        for (BlockPos p : room) { minX = Math.min(minX, p.getX()); maxX = Math.max(maxX, p.getX()); minZ = Math.min(minZ, p.getZ()); maxZ = Math.max(maxZ, p.getZ()); }
+        int y = room.get(0).getY();
+        int w = maxX - minX + 1, d = maxZ - minZ + 1;
+        if (w >= 7 && d >= 7) {
+            int cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2;
+            int rx = Math.min(3, (w - 4) / 2), rz = Math.min(3, (d - 4) / 2);
+            BlockPos mid = new BlockPos(cx, y, cz);
+            boolean clear = true;
+            for (int dx = -rx; dx <= rx && clear; dx++) for (int dz = -rz; dz <= rz && clear; dz++) clear = cells.contains(mid.offset(dx, 0, dz).asLong());
+            if (clear) {
+                for (int dx = -rx; dx <= rx; dx++) {
+                    for (int dz = -rz; dz <= rz; dz++) {
+                        BlockPos q = mid.offset(dx, 0, dz);
+                        if (!c.free(q, cells)) continue;
+                        boolean border = Math.abs(dx) == rx || Math.abs(dz) == rz;
+                        c.put(q, carpet(border ? st.rug2() : st.rug()));
+                    }
+                }
+                if (!bedroom && c.out().get(mid) != null && c.out().get(mid).getBlock().getDescriptionId().contains("carpet")) {
+                    c.out().remove(mid);
+                    c.put(mid, st.modern() ? slabTop(st) : trapdoor(st, Direction.NORTH, false, true));
+                    c.put(mid.above(), plant(mid));
+                }
+            }
+        }
+        // ---- coisas encostadas nas paredes, espaçadas
+        List<BlockPos> placed = new ArrayList<>();
+        for (BlockPos p : c.out().keySet()) if (p.getY() == y && cells.contains(p.asLong()) && !c.out().get(p).getBlock().getDescriptionId().contains("carpet")) placed.add(p);
+        int[] kinds = bedroom ? new int[]{1, 0, 3, 2, 4} : new int[]{0, 1, 2, 3, 4, 5};
+        int n = 0, limit = Math.max(2, room.size() / 7);
+        for (BlockPos p : room) {
+            if (n >= limit) break;
+            Direction wd = c.wall(p);
+            if (wd == null || !c.free(p, cells) || !c.solid(p.relative(wd), 1)) continue;
+            if (!c.free(p.relative(wd.getOpposite()), cells) && !isCarpet(c, p.relative(wd.getOpposite()))) continue;
+            boolean near = false;
+            for (BlockPos q : placed) if (q.distManhattan(p) < 3) { near = true; break; }
+            if (near) continue;
+            Direction face = wd.getOpposite(), along = wd.getClockWise();
+            int kind = kinds[n % kinds.length];
+            boolean ok = true;
+            switch (kind) {
+                case 0 -> { // estante de dois andares
+                    if (c.occ().containsKey(p.above().asLong())) { ok = false; break; }
+                    c.put(p, Blocks.BOOKSHELF.defaultBlockState());
+                    c.put(p.above(), Blocks.BOOKSHELF.defaultBlockState());
+                }
+                case 1 -> { // poltrona com braços e mesinha do lado
+                    c.put(p, stairs(st, wd, false));
+                    BlockPos l = p.relative(along.getOpposite()), r = p.relative(along);
+                    if (c.free(l, cells)) c.put(l, trapdoor(st, along.getOpposite(), true, false));
+                    if (c.free(r, cells) && c.solid(r.relative(wd), 0)) {
+                        c.put(r, barrel(Direction.UP));
+                        c.put(r.above(), st.modern() ? Blocks.END_ROD.defaultBlockState() : Blocks.LANTERN.defaultBlockState());
+                    }
+                }
+                case 2 -> { // aparador com abajur e planta
+                    c.put(p, stairs(st, wd, true));
+                    c.put(p.above(), st.modern() ? Blocks.END_ROD.defaultBlockState() : Blocks.LANTERN.defaultBlockState());
+                    BlockPos r = p.relative(along);
+                    if (c.free(r, cells) && c.solid(r.relative(wd), 0)) {
+                        c.put(r, stairs(st, wd, true));
+                        c.put(r.above(), plant(r));
+                    }
+                }
+                case 3 -> c.put(p, plant(p)); // planta
+                case 4 -> { // baú com vaso decorado do lado
+                    c.put(p, Blocks.CHEST.defaultBlockState().setValue(net.minecraft.world.level.block.ChestBlock.FACING, face));
+                    BlockPos r = p.relative(along);
+                    if (c.free(r, cells)) c.put(r, Blocks.DECORATED_POT.defaultBlockState());
+                }
+                default -> { // atril (rústico) ou luminária de pé (moderno)
+                    if (st.modern()) {
+                        c.put(p, wood(st, "fence").defaultBlockState());
+                        c.put(p.above(), Blocks.END_ROD.defaultBlockState());
+                    } else {
+                        c.put(p, Blocks.LECTERN.defaultBlockState().setValue(net.minecraft.world.level.block.LecternBlock.FACING, face));
+                    }
+                }
+            }
+            if (!ok) continue;
+            placed.add(p);
+            n++;
+        }
+        // ---- lustres pelo teto (um a cada 5 blocos)
+        for (BlockPos p : room) {
+            if (Math.floorMod(p.getX(), 5) != 2 || Math.floorMod(p.getZ(), 5) != 2) continue;
+            for (int k = 2; k <= 8; k++) {
+                if (c.occ().containsKey(p.above(k).asLong())) {
+                    BlockPos at = p.above(k - 1);
+                    if (k >= 3 && !c.out().containsKey(at) && !c.out().containsKey(at.below()))
+                        c.put(at, Blocks.LANTERN.defaultBlockState().setValue(net.minecraft.world.level.block.LanternBlock.HANGING, true));
+                    break;
+                }
+            }
+        }
+    }
+
+    private static boolean isCarpet(Ctx c, BlockPos p) {
+        BlockState s = c.out().get(p);
+        return s != null && s.getBlock().getDescriptionId().contains("carpet");
+    }
+
+    /** Banheiro: vaso, pia, banheira (ou chuveiro), tapete branco, planta e luz. */
+    private static void bathroom(Ctx c, List<BlockPos> room, Set<Long> cells, Style st) {
+        List<BlockPos> walls = new ArrayList<>();
+        for (BlockPos p : room) {
+            Direction w = c.wall(p);
+            if (w != null && c.free(p, cells) && c.solid(p.relative(w), 0)) walls.add(p);
+        }
+        BlockState white = BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.Identifier.withDefaultNamespace("quartz_stairs")).defaultBlockState();
+        int step = 0;
+        for (BlockPos p : walls) {
+            if (!c.free(p, cells)) continue;
+            Direction w = c.wall(p);
+            Direction along = w.getClockWise();
+            boolean spaced = true;
+            for (BlockPos q : c.out().keySet()) if (q.getY() == p.getY() && q.distManhattan(p) < 2 && cells.contains(q.asLong())) spaced = false;
+            if (!spaced) continue;
+            switch (step) {
+                case 0 -> { // vaso sanitário: escada branca com o encosto na parede e a caixa (alçapão de ferro) atrás
+                    c.put(p, white.setValue(net.minecraft.world.level.block.StairBlock.FACING, w));
+                    BlockPos up = p.above();
+                    if (!c.occ().containsKey(up.asLong())) c.put(up, Blocks.IRON_TRAPDOOR.defaultBlockState()
+                            .setValue(net.minecraft.world.level.block.TrapDoorBlock.FACING, w.getOpposite()).setValue(net.minecraft.world.level.block.TrapDoorBlock.OPEN, true));
+                }
+                case 1 -> { // pia com espelho (vidro) e torneira (gancho)
+                    c.put(p, Blocks.WATER_CAULDRON.defaultBlockState().setValue(net.minecraft.world.level.block.LayeredCauldronBlock.LEVEL, 3));
+                    BlockPos up = p.above();
+                    if (!c.occ().containsKey(up.asLong())) c.put(up, Blocks.TRIPWIRE_HOOK.defaultBlockState()
+                            .setValue(net.minecraft.world.level.block.TripWireHookBlock.FACING, w.getOpposite()));
+                }
+                case 2 -> { // banheira de dois (ou chuveiro de um)
+                    BlockPos r = p.relative(along);
+                    c.put(p, Blocks.WATER_CAULDRON.defaultBlockState().setValue(net.minecraft.world.level.block.LayeredCauldronBlock.LEVEL, 3));
+                    if (c.free(r, cells) && c.wall(r) == w) c.put(r, Blocks.WATER_CAULDRON.defaultBlockState().setValue(net.minecraft.world.level.block.LayeredCauldronBlock.LEVEL, 3));
+                    else {
+                        BlockPos head = p.above(2);
+                        if (!c.occ().containsKey(head.asLong())) c.put(head, Blocks.IRON_TRAPDOOR.defaultBlockState()
+                                .setValue(net.minecraft.world.level.block.TrapDoorBlock.HALF, net.minecraft.world.level.block.state.properties.Half.TOP));
+                    }
+                }
+                case 3 -> c.put(p, plant(p));
+                default -> { }
+            }
+            step++;
+            if (step > 3) break;
+        }
+        for (BlockPos p : room) if (c.free(p, cells)) c.put(p, carpet(net.minecraft.world.item.DyeColor.WHITE));
     }
 
     /** Lanterna pendurada no teto, no meio do cômodo. */

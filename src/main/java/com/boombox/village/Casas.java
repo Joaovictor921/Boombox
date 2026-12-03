@@ -294,7 +294,7 @@ public class Casas extends SavedData {
 
     /** 4.1: pelo Livro de Casas o pedreiro cobra a taxa de vir até você; falando com ele na vila, não tem taxa. */
     public static int fee(Plantas.Planta pl) {
-        return Math.max(3, (int) Math.round(pl.price * 0.35));
+        return Math.max(2, (int) Math.round(pl.price * 0.35));
     }
 
     public static void open(ServerPlayer p, boolean book) {
@@ -313,7 +313,7 @@ public class Casas extends SavedData {
     }
 
     public static int selfPrice(Plantas.Planta p) {
-        return Math.max(3, p.price / 5);
+        return Math.max(1, p.price / 4);
     }
 
     public static void preview(ServerPlayer p, String id) {

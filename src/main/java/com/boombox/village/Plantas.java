@@ -56,16 +56,6 @@ public final class Plantas {
     public record Bundled(String id, String name, String style, String credit, String about) {}
 
     public static final List<Bundled> BUNDLED = new ArrayList<>(List.of(
-            new Bundled("casinha_praia", "Casinha de Praia", "Praia", "Boombox", "Madeira clara, varanda com rede, cozinha, quarto e horta."),
-            new Bundled("casa_tropical", "Casa Tropical", "Praia", "Boombox", "Palafita de bambu com deque, rede, chuveirão e coqueiros."),
-            new Bundled("casa_colonial", "Casa Colonial", "Tradicional", "Boombox", "Paredes brancas, janelas azuis, telhado de barro, varanda e quintal."),
-            new Bundled("sobrado_tijolinho", "Sobrado de Tijolinho", "Tradicional", "Boombox", "Dois andares de tijolo, sala, cozinha, banheiro e dois quartos."),
-            new Bundled("chale_madeira", "Chalé de Madeira", "Rústica", "Boombox", "Dois andares, lareira, cozinha, varanda e dois quartos."),
-            new Bundled("casa_de_pedra", "Casa de Pedra", "Rústica", "Boombox", "Pedra e madeira escura, lareira, adega, oficina e jardim."),
-            new Bundled("casa_minimalista", "Casa Minimalista", "Moderna", "Boombox", "Concreto e vidro, sala integrada, deque e jardim de pedras."),
-            new Bundled("casa_moderna", "Casa Moderna", "Moderna", "Boombox", "Vidro e concreto, piscina, sala com TV, suíte e jardim."),
-            new Bundled("casa_de_fazenda", "Casa de Fazenda", "Campo", "Boombox", "Casa com varanda, celeiro, curral, horta e poço."),
-            new Bundled("mansao", "Mansão", "Luxo", "Boombox", "Dois andares, piscina, quadra, garagem, fonte e quatro suítes."),
             // casas do pacote "kogtyv - Towny and Village" (licença MIT), montadas e salvas como molde (duas de cada)
             new Bundled("kogtyv_persa_pequena_1", "Casinha Persa", "Persa", "kogtyv (MIT)", "Casinha de arenito com móveis."),
             new Bundled("kogtyv_persa_pequena_2", "Casinha Persa II", "Persa", "kogtyv (MIT)", "Casinha de arenito com móveis."),
@@ -155,8 +145,9 @@ public final class Plantas {
                 front = st.getValue(net.minecraft.world.level.block.BedBlock.FACING).getOpposite();
             else if (st.is(Blocks.SMOKER)) front = st.getValue(net.minecraft.world.level.block.SmokerBlock.FACING);
             else if (st.is(Blocks.CHISELED_BOOKSHELF)) front = st.getValue(net.minecraft.world.level.block.ChiseledBookShelfBlock.FACING);
+            else if (st.is(Blocks.TRIPWIRE_HOOK)) front = st.getValue(net.minecraft.world.level.block.TripWireHookBlock.FACING);
             else if (st.getBlock() instanceof com.boombox.BoomboxBlock && st.hasProperty(com.boombox.BoomboxBlock.FACING)) front = st.getValue(com.boombox.BoomboxBlock.FACING);
-            if (front != null && LAST_SPOTS.size() < 6) LAST_SPOTS.add(new Object[]{e.getKey(), front});
+            if (front != null && LAST_SPOTS.size() < 10) LAST_SPOTS.add(new Object[]{e.getKey(), front});
         }
         return nt;
     }
@@ -186,7 +177,7 @@ public final class Plantas {
             for (Path f : files.sorted().toList()) {
                 String fn = f.getFileName().toString();
                 String low = fn.toLowerCase();
-                if (!low.endsWith(".litematic") && !low.endsWith(".nbt")) continue;
+                if (!low.endsWith(".litematic") && !low.endsWith(".nbt") && !low.endsWith(".schem")) continue;
                 String id = "local/" + fn;
                 seen.add(id);
                 long mt = Files.getLastModifiedTime(f).toMillis();
@@ -194,7 +185,8 @@ public final class Plantas {
                 try {
                     StructureTemplate t = new StructureTemplate();
                     String[] meta = new String[]{"", ""};
-                    CompoundTag tag = low.endsWith(".litematic") ? fromLitematic(NbtIo.readCompressed(f, NbtAccounter.unlimitedHeap()), meta)
+                    CompoundTag tag = low.endsWith(".schem") ? fromSchem(NbtIo.readCompressed(f, NbtAccounter.unlimitedHeap()), meta)
+                            : low.endsWith(".litematic") ? fromLitematic(NbtIo.readCompressed(f, NbtAccounter.unlimitedHeap()), meta)
                             : NbtIo.readCompressed(f, NbtAccounter.unlimitedHeap());
                     int ver = tag.getIntOr("DataVersion", 1343);
                     tag = DataFixTypes.STRUCTURE.updateToCurrentVersion(sl.getServer().getFixerUpper(), tag, ver);
@@ -366,6 +358,101 @@ public final class Plantas {
         return out;
     }
 
+    /** 6.0: arquivo .schem (Sponge/WorldEdit, versões 2 e 3) → molde de estrutura. */
+    public static CompoundTag fromSchem(CompoundTag root, String[] meta) {
+        CompoundTag sc = root.contains("Schematic") ? root.getCompoundOrEmpty("Schematic") : root;
+        CompoundTag md = sc.getCompoundOrEmpty("Metadata");
+        meta[0] = md.getStringOr("Name", "");
+        meta[1] = md.getStringOr("Author", "");
+        int w = sc.getShortOr("Width", (short) 0) & 0xFFFF, h = sc.getShortOr("Height", (short) 0) & 0xFFFF, l = sc.getShortOr("Length", (short) 0) & 0xFFFF;
+        CompoundTag blocksTag = sc.contains("Blocks") ? sc.getCompoundOrEmpty("Blocks") : sc;
+        CompoundTag pal = blocksTag.getCompoundOrEmpty("Palette");
+        byte[] data = (sc.contains("Blocks") ? blocksTag.getByteArray("Data") : sc.getByteArray("BlockData")).orElse(new byte[0]);
+        ListTag tilesList = sc.contains("Blocks") ? blocksTag.getListOrEmpty("BlockEntities") : sc.getListOrEmpty("BlockEntities");
+        // paleta: "minecraft:oak_stairs[facing=east,half=bottom]" → {Name, Properties}
+        int maxIdx = 0;
+        for (String k : pal.keySet()) maxIdx = Math.max(maxIdx, pal.getIntOr(k, 0));
+        CompoundTag[] states = new CompoundTag[maxIdx + 1];
+        boolean[] air = new boolean[maxIdx + 1];
+        for (String k : pal.keySet()) {
+            int idx = pal.getIntOr(k, 0);
+            CompoundTag e = new CompoundTag();
+            int br = k.indexOf('[');
+            String name = br < 0 ? k : k.substring(0, br);
+            e.putString("Name", name);
+            if (br >= 0 && k.endsWith("]")) {
+                CompoundTag props = new CompoundTag();
+                for (String kv : k.substring(br + 1, k.length() - 1).split(",")) {
+                    int eq = kv.indexOf('=');
+                    if (eq > 0) props.putString(kv.substring(0, eq), kv.substring(eq + 1));
+                }
+                e.put("Properties", props);
+            }
+            states[idx] = e;
+            air[idx] = name.equals("minecraft:air") || name.equals("minecraft:cave_air") || name.equals("minecraft:void_air") || name.equals("minecraft:structure_void");
+        }
+        ListTag palette = new ListTag();
+        int[] map = new int[states.length];
+        for (int i = 0; i < states.length; i++) {
+            map[i] = palette.size();
+            CompoundTag st = states[i];
+            if (st == null) {
+                st = new CompoundTag();
+                st.putString("Name", "minecraft:air");
+            }
+            palette.add(st);
+        }
+        Map<Long, CompoundTag> tiles = new HashMap<>();
+        for (Tag t : tilesList) {
+            if (!(t instanceof CompoundTag ct)) continue;
+            int[] pos = ct.getIntArray("Pos").orElse(new int[0]);
+            if (pos.length < 3) continue;
+            CompoundTag n = ct.contains("Data") ? ct.getCompoundOrEmpty("Data").copy() : ct.copy();
+            n.remove("Pos");
+            n.remove("x");
+            n.remove("y");
+            n.remove("z");
+            String id = ct.getStringOr("Id", n.getStringOr("id", ""));
+            if (!id.isEmpty()) n.putString("id", id);
+            tiles.put(BlockPos.asLong(pos[0], pos[1], pos[2]), n);
+        }
+        ListTag blocks = new ListTag();
+        int i = 0, index = 0;
+        while (i < data.length) {
+            int v = 0, shift = 0;
+            byte b;
+            do {
+                b = data[i++];
+                v |= (b & 0x7F) << shift;
+                shift += 7;
+            } while ((b & 0x80) != 0 && i < data.length);
+            int x = index % w, z = (index / w) % l, y = index / (w * l);
+            index++;
+            if (v < 0 || v >= map.length || air[v] || states[v] == null) continue;
+            CompoundTag bt = new CompoundTag();
+            ListTag pos = new ListTag();
+            pos.add(IntTag.valueOf(x));
+            pos.add(IntTag.valueOf(y));
+            pos.add(IntTag.valueOf(z));
+            bt.put("pos", pos);
+            bt.putInt("state", map[v]);
+            CompoundTag te = tiles.get(BlockPos.asLong(x, y, z));
+            if (te != null) bt.put("nbt", te);
+            blocks.add(bt);
+        }
+        CompoundTag out = new CompoundTag();
+        ListTag size = new ListTag();
+        size.add(IntTag.valueOf(w));
+        size.add(IntTag.valueOf(h));
+        size.add(IntTag.valueOf(l));
+        out.put("size", size);
+        out.put("palette", palette);
+        out.put("blocks", blocks);
+        out.put("entities", new ListTag());
+        out.putInt("DataVersion", sc.getIntOr("DataVersion", SharedConstants.getCurrentVersion().dataVersion().version()));
+        return out;
+    }
+
     private static int[] xyz(CompoundTag t) {
         return new int[]{t.getIntOr("x", 0), t.getIntOr("y", 0), t.getIntOr("z", 0)};
     }
@@ -413,8 +500,8 @@ public final class Plantas {
         }
         mats.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).forEach(e -> p.materials.put(e.getKey(), e.getValue()));
         p.lot = Math.max(p.sx, p.sz) + 4;
-        // preço: um pouco pelo tamanho do terreno e o resto pelos blocos (bloco caro custa mais)
-        p.price = Math.max(6, (int) Math.round(4 + p.lot * p.lot / 60.0 + value / 40.0));
+        // 6.0: preço mais barato e proporcional ao tamanho (área do chão e quantidade de blocos)
+        p.price = Math.max(3, (int) Math.round(1 + p.sx * p.sz / 60.0 + p.total / 500.0));
         return p;
     }
 

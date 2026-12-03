@@ -2266,9 +2266,9 @@ public class BoomboxVisualTest implements FabricClientGameTest {
                 pl.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
                 pl.getAbilities().mayfly = true; pl.getAbilities().flying = true; pl.onUpdateAbilities();
                 pl.getInventory().clearContent();
-                var pla = com.boombox.village.Plantas.get(sl, "casinha_praia");
+                var pla = com.boombox.village.Plantas.get(sl, "kogtyv_persa_pequena_1");
                 pl.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EMERALD, pla.price));
-                com.boombox.village.Casas.buy(pl, "casinha_praia\t0");
+                com.boombox.village.Casas.buy(pl, "kogtyv_persa_pequena_1\t0");
                 var info = com.boombox.village.Villages.nearest(sl, pl.blockPosition());
                 BlockPos c = lotNear(sl, info.center(), pla.lot, 30);
                 if (c == null) return "nenhum terreno";
@@ -2319,8 +2319,8 @@ public class BoomboxVisualTest implements FabricClientGameTest {
                 var sl = s.overworld();
                 var pl = s.getPlayerList().getPlayers().get(0);
                 pl.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
-                var pla = com.boombox.village.Plantas.get(sl, "casa_tropical");
-                com.boombox.village.Casas.buy(pl, "casa_tropical\t1");
+                var pla = com.boombox.village.Plantas.get(sl, "kogtyv_persa_pequena_2");
+                com.boombox.village.Casas.buy(pl, "kogtyv_persa_pequena_2\t1");
                 var info = com.boombox.village.Villages.nearest(sl, pl.blockPosition());
                 BlockPos c = lotNear(sl, info.center(), pla.lot, 40);
                 if (c == null) return "nenhum terreno";
@@ -2449,10 +2449,10 @@ public class BoomboxVisualTest implements FabricClientGameTest {
                 pl.getAbilities().flying = true;
                 pl.onUpdateAbilities();
                 pl.getInventory().clearContent();
-                com.boombox.village.Casas.buy(pl, "chale_madeira");
+                com.boombox.village.Casas.buy(pl, "kogtyv_persa_media_1");
                 int before = countPlantas(pl);
                 pl.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EMERALD, 40));
-                com.boombox.village.Casas.buy(pl, "chale_madeira");
+                com.boombox.village.Casas.buy(pl, "kogtyv_persa_media_1");
                 return "sem dinheiro plantas=" + before + " | pagou: plantas=" + countPlantas(pl) + " esmeraldas sobrando=" + com.boombox.WorldStats.countEmeralds(pl);
             });
             System.out.println("[BoomboxTest] obra compra: " + buy);
@@ -2559,7 +2559,7 @@ public class BoomboxVisualTest implements FabricClientGameTest {
                 from = new int[]{got[0] + 110, got[1]};
             }
             System.out.println("[BoomboxTest] natural lugares: " + java.util.Arrays.deepToString(spots));
-            String[] ids = {"chale_madeira", "casa_de_pedra"};
+            String[] ids = {"kogtyv_persa_media_1", "kogtyv_casa_de_esquina_1"};
             for (int i = 0; i < 2; i++) {
                 int sx = spots[i][0], sz = spots[i][1], up = spots[i][2];
                 String id = ids[i];
@@ -2633,7 +2633,7 @@ public class BoomboxVisualTest implements FabricClientGameTest {
         String r = server.computeOnServer(s -> {
             var sl = s.overworld();
             var pl = s.getPlayerList().getPlayers().get(0);
-            var planta = com.boombox.village.Plantas.get(sl, "chale_madeira");
+            var planta = com.boombox.village.Plantas.get(sl, "kogtyv_persa_media_1");
             StringBuilder sb = new StringBuilder("preço=" + planta.price + " taxa=" + com.boombox.village.Casas.fee(planta));
             pl.getInventory().clearContent();
             pl.getInventory().setItem(5, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EMERALD, 64));
@@ -2643,15 +2643,15 @@ public class BoomboxVisualTest implements FabricClientGameTest {
             pl.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(com.boombox.village.CasaItems.LIVRO_CASAS));
             pl.getMainHandItem().use(sl, pl, net.minecraft.world.InteractionHand.MAIN_HAND);
             int e0 = com.boombox.WorldStats.countEmeralds(pl);
-            com.boombox.village.Casas.buy(pl, "chale_madeira	0");
+            com.boombox.village.Casas.buy(pl, "kogtyv_persa_media_1	0");
             int e1 = com.boombox.WorldStats.countEmeralds(pl);
             sb.append(" | livro pedreiro pagou=").append(e0 - e1);
-            com.boombox.village.Casas.buy(pl, "chale_madeira	1");
+            com.boombox.village.Casas.buy(pl, "kogtyv_persa_media_1	1");
             int e2 = com.boombox.WorldStats.countEmeralds(pl);
             sb.append(" livro eu-construo pagou=").append(e1 - e2);
             // falando com o pedreiro
             com.boombox.village.Casas.open(pl);
-            com.boombox.village.Casas.buy(pl, "chale_madeira	0");
+            com.boombox.village.Casas.buy(pl, "kogtyv_persa_media_1	0");
             int e3 = com.boombox.WorldStats.countEmeralds(pl);
             sb.append(" | direto pedreiro pagou=").append(e2 - e3);
             // ovo
@@ -2688,7 +2688,7 @@ public class BoomboxVisualTest implements FabricClientGameTest {
         });
         System.out.println("[BoomboxTest] intshots casas: " + ids);
         int shot = 0;
-        for (int h = 0; h < ids.size() && shot < 22; h++) {
+        for (int h = 0; h < ids.size() && shot < 27; h++) {
             String id = ids.get(h);
             int bx = h * 120;
             server.runCommand("tp @a " + bx + " -40 0");
@@ -2708,7 +2708,7 @@ public class BoomboxVisualTest implements FabricClientGameTest {
                 }
                 return v;
             });
-            for (int k = 0; k < views.size() && k < 3; k++) {
+            for (int k = 0; k < views.size() && k < 4; k++) {
                 double[] vw = views.get(k);
                 look(ctx, server, new Vec3(vw[0], vw[1], vw[2]), (float) vw[3], 22f);
                 ctx.waitTicks(25);
@@ -2786,8 +2786,8 @@ public class BoomboxVisualTest implements FabricClientGameTest {
                     else if (n.contains("carpet")) tapete++;
                     else if (n.contains("bookshelf") || n.startsWith("minecraft:potted") || n.contains("painting") || n.contains("lectern")) outros++;
                 }
-                sb.append(String.format("%n  %-48s mobiliou=%-4d camas=%d sofa=%d tv=%d mesa=%d cadeira=%d bau=%d cozinha=%d luz=%d tapete=%d outros=%d  (%dx%dx%d)",
-                        pl.id, pl.furnishedPieces, beds / 2, sofa, tv, mesa, cadeira, chest, cozinha, luz, tapete, outros, pl.sx, pl.sy, pl.sz));
+                sb.append(String.format("%n  preço=%-4d %-48s mobiliou=%-4d camas=%d sofa=%d tv=%d mesa=%d cadeira=%d bau=%d cozinha=%d luz=%d tapete=%d outros=%d  (%dx%dx%d)",
+                        pl.price, pl.id, pl.furnishedPieces, beds / 2, sofa, tv, mesa, cadeira, chest, cozinha, luz, tapete, outros, pl.sx, pl.sy, pl.sz));
             }
             return sb.toString();
         });
@@ -2844,7 +2844,7 @@ public class BoomboxVisualTest implements FabricClientGameTest {
         String w = server.computeOnServer(s -> {
             var sl = s.overworld();
             var pl = s.getPlayerList().getPlayers().get(0);
-            com.boombox.village.Casas.buy(pl, "chale_madeira\t0");
+            com.boombox.village.Casas.buy(pl, "kogtyv_persa_media_1\t0");
             int y = sl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, 500, -5);
             pl.teleportTo(sl, 500.5, y + 2, 10.5, java.util.Set.of(), 180f, 30f, true);
             String c = "agua y=" + y + " check=" + com.boombox.village.Casas.check(sl, new BlockPos(500, y, -5), 21) + " kind=" + com.boombox.village.Casas.siteKind(sl, new BlockPos(500, y, -5), 21);
@@ -2869,7 +2869,7 @@ public class BoomboxVisualTest implements FabricClientGameTest {
         String m = server.computeOnServer(s -> {
             var sl = s.overworld();
             var pl = s.getPlayerList().getPlayers().get(0);
-            com.boombox.village.Casas.buy(pl, "casa_de_pedra\t0");
+            com.boombox.village.Casas.buy(pl, "kogtyv_casa_de_esquina_1\t0");
             // clica num bloco da encosta (z = 24); o chão da casa tem que ficar nessa altura
             int y = sl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, 700, 24);
             pl.teleportTo(sl, 700.5, y + 2, 26.5, java.util.Set.of(), 180f, 30f, true);
@@ -2942,7 +2942,7 @@ public class BoomboxVisualTest implements FabricClientGameTest {
             }
             return sb.toString();
         });
-        String prev = server.computeOnServer(s -> "mansao\t" + java.util.Base64.getEncoder().encodeToString(com.boombox.village.Plantas.preview(com.boombox.village.Plantas.get(s.overworld(), "mansao"))));
+        String prev = server.computeOnServer(s -> "mansao\t" + java.util.Base64.getEncoder().encodeToString(com.boombox.village.Plantas.preview(com.boombox.village.Plantas.get(s.overworld(), "kogtyv_casarao_europeu_1"))));
         ctx.runOnClient(mc -> {
             mc.gui.setScreen(new com.boombox.client.CasasScreen(data));
             com.boombox.client.CasasScreen.preview(prev);
@@ -2954,8 +2954,8 @@ public class BoomboxVisualTest implements FabricClientGameTest {
         server.runCommand("tp @a 200 -40 200");
         ctx.waitTicks(80);
         server.computeOnServer(s -> {
-            com.boombox.village.Casas.testBuild(s.overworld(), "casa_moderna", new BlockPos(200, -60, 200), net.minecraft.core.Direction.SOUTH);
-            com.boombox.village.Casas.testBuild(s.overworld(), "mansao", new BlockPos(260, -60, 200), net.minecraft.core.Direction.SOUTH);
+            com.boombox.village.Casas.testBuild(s.overworld(), "kogtyv_sobrado_europeu_1", new BlockPos(200, -60, 200), net.minecraft.core.Direction.SOUTH);
+            com.boombox.village.Casas.testBuild(s.overworld(), "kogtyv_casarao_europeu_1", new BlockPos(260, -60, 200), net.minecraft.core.Direction.SOUTH);
             return 1;
         });
         look(ctx, server, new Vec3(200 - 7.5, -58, 200 + 1.5), 250f, 12f);

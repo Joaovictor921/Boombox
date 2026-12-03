@@ -8,10 +8,10 @@ Cada versão do mod tem os dois arquivos na mesma página de download; escolha o
 
 | Minecraft | Carregador | Arquivo |
 |---|---|---|
-| **26.3** | Fabric Loader 0.19.5+ e Fabric API | `resenhacraft-5.1.0.jar` |
+| **26.3** | Fabric Loader 0.19.5+ e Fabric API | `resenhacraft-6.0.0.jar` |
 | **1.21.1** | NeoForge 21.1 | `resenhacraft-5.0.0+neoforge-1.21.1.jar` |
 
-A de 1.21.1 ainda está na 5.0.0 (sem as novidades da 5.1.0) e fica na página da 5.0.0. Nela o fone de ouvido é um
+A de 1.21.1 ainda está na 5.0.0 (sem as novidades da 5.1.0 e da 6.0.0) e fica na página da 5.0.0. Nela o fone de ouvido é um
 capacete sem proteção e os títulos dos quadros não têm cor. O código da versão 1.21.1 fica na branch `neoforge-1.21.1`.
 
 ## Instalação
@@ -33,6 +33,26 @@ capacete sem proteção e os títulos dos quadros não têm cor. O código da ve
   - **Parar**.
   - **Volume** (0–100%): vale para todos que estão ouvindo essa boombox.
 - O som é 3D: vem da boombox e diminui até sumir a ~48 blocos. Também segue o controle **Jukebox/Discos** das opções de som.
+
+## Novidades da 6.0.0
+
+### Casas
+- **Só casas de construtores**: as dez casas que o Boombox tinha desenhado (Casinha de Praia, Mansão etc.) saíram. No
+  mod ficam as catorze casas do pacote kogtyv (persas, europeias e do deserto), e no catálogo aparecem também as suas
+  casas da pasta `resenhacraft/casas`.
+- **Arquivos `.schem`** (WorldEdit/Sponge) agora também funcionam na pasta `resenhacraft/casas`, além de `.litematic` e
+  `.nbt`.
+- **Preços mais baratos**, proporcionais ao tamanho da casa (área do chão e quantidade de blocos): as casinhas custam 3
+  ou 4 esmeraldas, as médias de 10 a 40, e só as construções gigantes (castelos, museus, cidades) ficam caras. O projeto
+  ("Eu construo") custa um quarto do preço, e a taxa do pedreiro pelo livro é um terço.
+
+### Interiores
+- **Cômodos cheios**: depois do móvel principal, o pedreiro enfeita o cômodo todo — poltronas com braços e mesinha,
+  estantes de dois andares, aparadores com abajur, plantas, baús com vaso decorado e atril, espaçados pelas paredes.
+  Salões grandes ganham um tapete grande com borda e mesinha no meio, e lustres espalhados pelo teto.
+- **Banheiro**: cômodo pequeno ou estreito vira banheiro, com vaso sanitário, pia com torneira, banheira (ou chuveiro),
+  tapete branco e planta — nada de cama no banheiro.
+- Cômodos grandes (mais de 14 blocos de parede a parede) agora também são reconhecidos e mobiliados.
 
 ## Novidades da 5.1.0
 
