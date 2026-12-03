@@ -9,10 +9,10 @@ Cada versão do mod tem os dois arquivos na mesma página de download; escolha o
 | Minecraft | Carregador | Arquivo |
 |---|---|---|
 | **26.3** | Fabric Loader 0.19.5+ e Fabric API | `resenhacraft-6.0.0.jar` |
-| **1.21.1** | NeoForge 21.1 | `resenhacraft-5.0.0+neoforge-1.21.1.jar` |
+| **1.21.1** | NeoForge 21.1 | `resenhacraft-6.0.0+neoforge-1.21.1.jar` |
 
-A de 1.21.1 ainda está na 5.0.0 (sem as novidades da 5.1.0 e da 6.0.0) e fica na página da 5.0.0. Nela o fone de ouvido é um
-capacete sem proteção e os títulos dos quadros não têm cor. O código da versão 1.21.1 fica na branch `neoforge-1.21.1`.
+As duas têm as mesmas coisas. Na de 1.21.1 o fone de ouvido é um capacete sem proteção e os títulos dos quadros não têm
+cor. O código da versão 1.21.1 fica na branch `neoforge-1.21.1`.
 
 ## Instalação
 1. Instale o carregador do seu Minecraft (tabela acima).
